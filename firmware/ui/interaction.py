@@ -1,5 +1,7 @@
 import time
 
+MENU_TARGETS = ["digital_clock", "analog_clock", "dashboard", "timer", "settings"]
+
 class Interaction:
     """Base class for view-specific interactions."""
     def __init__(self, ui_manager):
@@ -71,6 +73,22 @@ class ClockInteraction(Interaction):
         if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
             self.context.set("view_trigger_cycle", True)
 
+class MenuInteraction(Interaction):
+    def handle_event(self, button_name, event_type):
+        idx = self.context.get("menu_index", 0)
+
+        if button_name == "BTN_A" and (event_type == "click" or event_type == "repeat"):
+            self.context.set("menu_index", (idx + 1) % len(MENU_TARGETS))
+
+        if button_name == "BTN_B" and event_type == "click":
+            target = MENU_TARGETS[idx]
+            self.context.set("auto_cycle", False, save=True)
+            self.ui.set_view(target)
+
+    def handle_combo(self, buttons_pressed):
+        if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
+            self.ui.set_view(self.context.get("menu_last_view", "dashboard"))
+
 class TimerInteraction(Interaction):
     def handle_event(self, button_name, event_type):
         field = self.context.get("timer_edit_field", 0)
@@ -125,6 +143,22 @@ class InteractionManager:
     def register(self, view_name, handler_class):
         self.handlers[view_name] = handler_class(self.ui)
 
+    def _open_menu(self, now):
+        current = self.ui.context.get("view", "dashboard")
+        if current == "menu":
+            return
+
+        try:
+            idx = MENU_TARGETS.index(current)
+        except ValueError:
+            idx = 0
+
+        self.ui.context.set("menu_last_view", current)
+        self.ui.context.set("menu_index", idx)
+        self.ui.set_view("menu")
+        self.state = self.STATE_COOLDOWN
+        self.state_time = now
+
     def update(self, input_manager):
         now = time.ticks_ms()
         
@@ -134,6 +168,13 @@ class InteractionManager:
 
         # 2. Get discrete events (clears the queue)
         events = input_manager.get_events()
+
+        # Global shortcut: B double-click opens the menu from any view.
+        for btn_name, ev_type in events:
+            if btn_name == "BTN_B" and ev_type == "double_click":
+                self._open_menu(now)
+                events = []
+                break
 
         # State Machine Logic
         if self.state == self.STATE_IDLE:

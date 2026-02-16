@@ -16,7 +16,8 @@ from ui.views.timer import create_timer_view
 from ui.views.analog_clock import create_analog_clock_view
 from ui.views.digital_clock import create_digital_clock_view
 from ui.views.settings import create_settings_view
-from ui.interaction import InteractionManager, DashboardInteraction, TimerInteraction, SettingsInteraction, ClockInteraction
+from ui.views.menu import create_menu_view
+from ui.interaction import InteractionManager, DashboardInteraction, TimerInteraction, SettingsInteraction, ClockInteraction, MenuInteraction
 
 # Input
 from core.input import InputManager
@@ -37,6 +38,7 @@ async def main_loop():
     ui.add_view(create_analog_clock_view())
     ui.add_view(create_digital_clock_view())
     ui.add_view(create_settings_view())
+    ui.add_view(create_menu_view())
     ui.set_view("digital_clock")
 
     # Interaction Manager
@@ -46,6 +48,7 @@ async def main_loop():
     interact_mgr.register("settings", SettingsInteraction)
     interact_mgr.register("digital_clock", ClockInteraction)
     interact_mgr.register("analog_clock", ClockInteraction)
+    interact_mgr.register("menu", MenuInteraction)
 
     # Initial Boot Screen
     display.show_status("BOOTING", ["Initializing UI...", "WiFi Setup..."])

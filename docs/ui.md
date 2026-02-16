@@ -5,7 +5,7 @@ The UI framework is a lightweight, component-based system designed for the SSD13
 ## Directory Structure
 - `ui/base.py`: Core components (`Text`, `Rect`, `Icon`, etc.) and `UIContext`.
 - `ui/manager.py`: `UIManager` for handling views and rendering.
-- `ui/views/`: Directory containing factory functions for specific screens.
+- `ui/views/`: Directory containing factory functions for specific screens (`dashboard`, `digital_clock`, `analog_clock`, `timer`, `settings`, `menu`).
 
 ## Core Concepts
 
@@ -24,6 +24,14 @@ Views are defined in separate files (e.g., `dashboard.py`, `timer.py`) to keep t
 
 ### 4. UIManager (`ui/manager.py`)
 Orchestrates view transitions.
+
+### 5. Input + Navigation Patterns
+- Global shortcut: fast double-click on `BTN_B` opens the `menu` view from any screen.
+- In `menu` view:
+  - `BTN_A` moves selection.
+  - `BTN_B` opens selected view.
+  - `A+B` short combo returns to previous view.
+- When a view is opened from `menu`, `auto_cycle` is set to `False` and persisted to config.
 
 ## Example Usage
 

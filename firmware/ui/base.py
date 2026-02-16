@@ -32,6 +32,8 @@ class UIContext:
             "auto_cycle": self.cfg.get("auto_cycle", True),
             "wifi_sync_int": self.cfg.get("wifi_sync_int", "15m"),
             "settings_index": 0,
+            "menu_index": 0,
+            "menu_last_view": "digital_clock",
             "timer_edit_field": 0, # 0: None, 1: H, 2: M, 3: S
             "timer_set_h": 0,
             "timer_set_m": 5,

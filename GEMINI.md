@@ -10,6 +10,8 @@ This document serves as a persistent memory and architectural guide for Gemini C
   - `Component` architecture: Extensible base class for UI elements.
   - `Text` templating: Logic to replace `{{key}}` with context values.
   - `UIManager`: Handles view transitions and render loops.
+- **Quick Menu**: Global `BTN_B` double-click opens a paged menu view for direct navigation (Digital Clock, Analog Clock, Dashboard, Timer, Settings).
+- **Menu-to-View Safety Rule**: Opening any view from the menu forces `auto_cycle = False` and persists the setting.
 - **Hardware Stability**: Migrated to `SoftSPI` to resolve pin conflicts on GP16 (Hardware MISO) when used as a DC pin.
 
 ## Technical Stack
@@ -21,6 +23,11 @@ This document serves as a persistent memory and architectural guide for Gemini C
 ## Workflows
 - **Rescue Workflow**: When the Pico is stuck in a boot loop, the `rescue` command interrupts execution, erases the filesystem, and uploads a safe `main.py`.
 - **View Switching**: The `UIManager` allows for smooth transitions between different `View` objects without manual screen clearing logic.
+- **Menu Navigation Workflow**:
+  - Double-click `BTN_B` quickly to open `menu`.
+  - Use `BTN_A` to move selection.
+  - Use `BTN_B` to open selected view (disables/persists `auto_cycle=False`).
+  - Use short `A+B` combo to go back to the previously active view.
 
 ## TODOs
 - [ ] Implement more primitives (Circle, Line graphs).
