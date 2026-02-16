@@ -164,13 +164,13 @@ async def main_loop():
         # 4. Handle Interaction
         interact_mgr.update(input_mgr)
 
-        # Render UI (Only if dirty)
-        if ui.context.dirty:
+        # Render UI on data changes or active animations.
+        if ui.context.dirty or ui.context.animating:
             ui.update()
             ui.context.dirty = False
         
-        # Optimized loop frequency (50Hz)
-        await asyncio.sleep_ms(20)
+        # Faster loop for snappier inputs and smoother scrolling/animation.
+        await asyncio.sleep_ms(10)
 
 if __name__ == "__main__":
     try:

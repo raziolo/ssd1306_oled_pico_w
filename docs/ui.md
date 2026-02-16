@@ -18,12 +18,14 @@ Holds the global state. Components bind to keys in this state for dynamic update
 - `Icon`: Bitmap rendering.
 - `ProgressBar`: Automatic progress visualization.
 - `Template`: Composite container.
+- `Text` and `ScaledText` support per-instance `scroll_speed` for faster/slower scrolling.
 
 ### 3. Views (`ui/views/`)
 Views are defined in separate files (e.g., `dashboard.py`, `timer.py`) to keep the UI logic organized.
 
 ### 4. UIManager (`ui/manager.py`)
 Orchestrates view transitions.
+- Rendering now runs on either `dirty` state changes or active animation/scroll flags for smoother motion.
 
 ### 5. Input + Navigation Patterns
 - Global shortcut: fast double-click on `BTN_B` opens the `menu` view from any screen.
@@ -48,6 +50,7 @@ Orchestrates view transitions.
 - `timer_running` is included in default auto/manual view cycling only while the timer is actively running.
 - On completion, a blocking `timer_done` alert view is shown with an animated icon.
 - `timer_done` must be dismissed manually with `BTN_B` click before normal navigation resumes.
+- Main loop runs at higher frequency (`~100Hz`) for faster input and smoother UI updates.
 
 ## Example Usage
 

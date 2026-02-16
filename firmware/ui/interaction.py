@@ -177,9 +177,9 @@ class InteractionManager:
         # State Machine
         self.state = self.STATE_IDLE
         self.state_time = 0
-        self.combo_debounce_ms = 100  # Time both must be held
+        self.combo_debounce_ms = 80   # Time both must be held
         self.long_press_ms = 2000     # Time to trigger global action
-        self.cooldown_ms = 500        # Time after release before new input
+        self.cooldown_ms = 250        # Time after release before new input
         
         self.combo_buttons = []
         self.long_action_fired = False

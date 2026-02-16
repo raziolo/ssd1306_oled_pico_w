@@ -24,6 +24,12 @@ class Button:
         self._long_press_triggered = False
         self._last_repeat_time = 0
 
+        # Timing profile tuned for responsiveness.
+        self.debounce_ms = 40
+        self.long_press_ms = 700
+        self.double_click_ms = 180
+        self.poll_ms = 10
+
     def is_pressed(self):
         val = self.pin.value()
         return not val if self.active_low else bool(val)
@@ -47,7 +53,7 @@ class Button:
                 # Release happened
                 duration = time.ticks_diff(now, self.press_time)
                 # print(f"[INPUT] {self.name} Physical Release (Duration: {duration}ms)")
-                if duration > 50: # Increased debounce
+                if duration > self.debounce_ms:
                     if not self._long_press_triggered:
                         self._click_count += 1
                         self._last_click_time = now
@@ -57,7 +63,7 @@ class Button:
             if current_pressed:
                 hold_duration = time.ticks_diff(now, self.press_time)
                 
-                if not self._long_press_triggered and hold_duration > 800:
+                if not self._long_press_triggered and hold_duration > self.long_press_ms:
                     self.long_pressed = True
                     self._long_press_triggered = True
                     self._click_count = 0
@@ -66,13 +72,13 @@ class Button:
                 # Acceleration Logic: Repeat fires faster the longer it is held
                 if self._long_press_triggered:
                     # Starting at 250ms, ramping down to 100ms
-                    repeat_interval = max(100, 250 - (hold_duration - 800) // 10)
+                    repeat_interval = max(80, 220 - (hold_duration - self.long_press_ms) // 12)
                     if time.ticks_diff(now, self._last_repeat_time) > repeat_interval:
                         self.repeat = True
                         self._last_repeat_time = now
 
             # Detect Click vs Double Click (after a delay)
-            if self._click_count > 0 and time.ticks_diff(now, self._last_click_time) > 300:
+            if self._click_count > 0 and time.ticks_diff(now, self._last_click_time) > self.double_click_ms:
                 if self._click_count == 1:
                     self.clicked = True
                 elif self._click_count >= 2:
@@ -80,7 +86,7 @@ class Button:
                 self._click_count = 0
 
             self.last_state = current_pressed
-            await asyncio.sleep_ms(20)
+            await asyncio.sleep_ms(self.poll_ms)
 
     def get_event(self):
         """Returns the first pending event and clears it."""

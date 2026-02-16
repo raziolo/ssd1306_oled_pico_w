@@ -10,6 +10,7 @@ class UIContext:
         # Load persisted settings
         self.cfg = config.load_config()
         self.dirty = True # Needs initial redraw
+        self.animating = False
         
         self.state = {
             "title": "Pico Dashboard",
@@ -67,7 +68,7 @@ class Component:
 
 class Text(Component):
     """Text component with simple template support: {{key}} and auto-scrolling."""
-    def __init__(self, text, x=0, y=0, w=128, color=1, scroll_speed=100):
+    def __init__(self, text, x=0, y=0, w=128, color=1, scroll_speed=25):
         super().__init__(x, y)
         self.text_template = text
         self.w = w
@@ -103,6 +104,8 @@ class Text(Component):
             display.text(text, draw_x, draw_y, self.color)
         else:
             # Handle scrolling
+            if hasattr(state, "animating"):
+                state.animating = True
             now = time.ticks_ms()
             if time.ticks_diff(now, self.last_update) > self.scroll_speed: # Scroll speed
                 self.scroll_pos = (self.scroll_pos + 1) % (text_width + 20)
@@ -118,8 +121,8 @@ class Text(Component):
 
 class ScaledText(Text):
     """Scaled text using the built-in 8x8 font with float scaling support."""
-    def __init__(self, text, x=0, y=0, w=128, scale=1.0, color=1):
-        super().__init__(text, x, y, w, color)
+    def __init__(self, text, x=0, y=0, w=128, scale=1.0, color=1, scroll_speed=25):
+        super().__init__(text, x, y, w, color, scroll_speed=scroll_speed)
         self.scale = scale
         self.char_buf = bytearray(8)
         self.char_fbuf = framebuf.FrameBuffer(self.char_buf, 8, 8, framebuf.MONO_HLSB)
@@ -134,8 +137,10 @@ class ScaledText(Text):
         
         current_scroll = 0
         if text_width > self.w:
+            if hasattr(state, "animating"):
+                state.animating = True
             now = time.ticks_ms()
-            if time.ticks_diff(now, self.last_update) > 50:
+            if time.ticks_diff(now, self.last_update) > self.scroll_speed:
                 self.scroll_pos = (self.scroll_pos + 1) % (text_width + 20)
                 self.last_update = now
                 if hasattr(state, "dirty"): state.dirty = True

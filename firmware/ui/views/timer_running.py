@@ -10,6 +10,6 @@ def create_timer_running_view():
         ScaledText("{{ timer_label }}", 7, 18, scale=1.8),
         ProgressBar(8, 42, 112, 8, "timer_progress"),
         Rect(0, 54, 128, 10, fill=False),
-        Text("HoldA:Stop  A+B:Home", 2, 56, w=124, scroll_speed=500),
+        Text("HoldA:Stop  A+B:Cycle  Bx2:Menu", 2, 56, w=96, scroll_speed=18),
     ])
     return View("timer_running", root)

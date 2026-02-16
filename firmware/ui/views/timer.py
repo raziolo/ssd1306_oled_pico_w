@@ -48,8 +48,8 @@ class TimerHints(Component):
     def __init__(self, x=0, y=0):
         super().__init__(x, y)
         # Use Text primitive to keep built-in scrolling behavior for long hints.
-        self.idle_text = Text("A:Field  B:+/++  HoldB:Reset  HoldA:Start", x, y, w=124)
-        self.run_text = Text("HoldA:Stop  A+B:Home  Bx2:Menu  Auto-cycle includes timer while running", x, y, w=124)
+        self.idle_text = Text("A:Field  B:+/++  HoldB:Reset  HoldA:Start", x, y, w=124, scroll_speed=20)
+        self.run_text = Text("HoldA:Stop  A+B:Cycle  Bx2:Menu  Timer view in cycle while active", x, y, w=124, scroll_speed=20)
 
     def draw(self, display, offset_x=0, offset_y=0, state={}):
         active = state.get("timer_active", False)

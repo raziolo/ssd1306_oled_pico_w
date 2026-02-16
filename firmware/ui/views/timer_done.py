@@ -12,6 +12,8 @@ class AnimatedBell(Component):
     def draw(self, display, offset_x=0, offset_y=0, state={}):
         x = self.x + offset_x
         y = self.y + offset_y
+        if hasattr(state, "animating"):
+            state.animating = True
 
         phase = (time.ticks_ms() // 220) % 4
         if phase != self.last_phase:
