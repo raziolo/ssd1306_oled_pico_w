@@ -12,6 +12,9 @@ This document serves as a persistent memory and architectural guide for Gemini C
   - `UIManager`: Handles view transitions and render loops.
 - **Quick Menu**: Global `BTN_B` double-click opens a paged menu view for direct navigation (Digital Clock, Analog Clock, Dashboard, Timer, Settings).
 - **Menu-to-View Safety Rule**: Opening any view from the menu forces `auto_cycle = False` and persists the setting.
+- **Timer UX Upgrade**: Timer view now has clearer HH:MM:SS edit boxes, mode/status text, and in-view input hints.
+- **Timer Preset Persistence**: `timer_set_h`, `timer_set_m`, and `timer_set_s` are now config-backed and survive reboot/session restarts.
+- **Temporary Timer Rotation**: `timer` joins the default view cycle only when `timer_active=True`.
 - **Hardware Stability**: Migrated to `SoftSPI` to resolve pin conflicts on GP16 (Hardware MISO) when used as a DC pin.
 
 ## Technical Stack
@@ -28,6 +31,12 @@ This document serves as a persistent memory and architectural guide for Gemini C
   - Use `BTN_A` to move selection.
   - Use `BTN_B` to open selected view (disables/persists `auto_cycle=False`).
   - Use short `A+B` combo to go back to the previously active view.
+- **Timer Interaction Workflow**:
+  - `BTN_A` click cycles selected field (`H -> M -> S -> None`).
+  - `BTN_B` click increments selected value, hold accelerates increments (`repeat`).
+  - `BTN_B` long-press on selected field resets that field to `0`.
+  - `BTN_A` long-press starts/stops the countdown.
+  - While running, `timer` is included in normal auto/manual view rotation; when stopped, it is removed from that cycle.
 
 ## TODOs
 - [ ] Implement more primitives (Circle, Line graphs).

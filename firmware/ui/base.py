@@ -35,9 +35,9 @@ class UIContext:
             "menu_index": 0,
             "menu_last_view": "digital_clock",
             "timer_edit_field": 0, # 0: None, 1: H, 2: M, 3: S
-            "timer_set_h": 0,
-            "timer_set_m": 5,
-            "timer_set_s": 0
+            "timer_set_h": self.cfg.get("timer_set_h", 0),
+            "timer_set_m": self.cfg.get("timer_set_m", 5),
+            "timer_set_s": self.cfg.get("timer_set_s", 0)
         }
     
     def set(self, key, value, save=False):

@@ -70,23 +70,33 @@ async def main_loop():
     cron_manager.manager.add_job("SystemStats", 30, report_stats, args=(ui.context,))
     cron_manager.manager.start()
 
-    # Timer Setup (Defaults)
-    timer_duration = 300 
+    # Timer Setup (from persisted preset)
+    timer_duration = (
+        ui.context.get("timer_set_h") * 3600
+        + ui.context.get("timer_set_m") * 60
+        + ui.context.get("timer_set_s")
+    )
     timer_start_abs = time.time()
     ui.context.set("timer_active", False)
 
     # Variables for loop
-    view_cycle = ["digital_clock", "analog_clock", "dashboard"]
-    view_index = 0
     last_view_switch = time.time()
 
     while True:
         now = time.time()
+        view_cycle = ["digital_clock", "analog_clock", "dashboard"]
+        if ui.context.get("timer_active"):
+            view_cycle.append("timer")
         
         # 0. Handle Manual Cycle (A+B)
         if ui.context.get("view_trigger_cycle"):
-            view_index = (view_index + 1) % len(view_cycle)
-            ui.set_view(view_cycle[view_index])
+            current_view = ui.context.get("view")
+            try:
+                idx = view_cycle.index(current_view)
+                next_view = view_cycle[(idx + 1) % len(view_cycle)]
+            except ValueError:
+                next_view = view_cycle[0]
+            ui.set_view(next_view)
             ui.context.set("view_trigger_cycle", False)
             last_view_switch = now
 
@@ -126,8 +136,9 @@ async def main_loop():
         
         # 3. Periodically switch views (only for dashboard/clocks if auto_cycle enabled)
         if ui.context.get("auto_cycle") and now - last_view_switch > 15 and ui.context.get("view") in view_cycle:
-            view_index = (view_index + 1) % len(view_cycle)
-            ui.set_view(view_cycle[view_index])
+            current_view = ui.context.get("view")
+            idx = view_cycle.index(current_view)
+            ui.set_view(view_cycle[(idx + 1) % len(view_cycle)])
             last_view_switch = now
 
         # 4. Handle Interaction

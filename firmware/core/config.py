@@ -8,19 +8,27 @@ DEFAULT_CONFIG = {
     "timezone_offset": 0,
     "brightness": 75,
     "wifi_sync_int": "15m",
-    "auto_cycle": True
+    "auto_cycle": True,
+    "timer_set_h": 0,
+    "timer_set_m": 5,
+    "timer_set_s": 0,
 }
 
 def load_config():
     """Loads config from filesystem or returns defaults."""
+    cfg = DEFAULT_CONFIG.copy()
     try:
         # Check if file exists by trying to open it
         with open(CONFIG_FILE, "r") as f:
-            return json.load(f)
+            loaded = json.load(f)
+            if isinstance(loaded, dict):
+                cfg.update(loaded)
+            else:
+                print("[CONFIG] Invalid config format, using defaults.")
     except Exception:
         # File likely doesn't exist or is malformed
         print(f"[CONFIG] No config found, using defaults.")
-    return DEFAULT_CONFIG.copy()
+    return cfg
 
 def save_config(config_dict):
     """Saves config to filesystem."""

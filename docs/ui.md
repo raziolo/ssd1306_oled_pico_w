@@ -33,6 +33,15 @@ Orchestrates view transitions.
   - `A+B` short combo returns to previous view.
 - When a view is opened from `menu`, `auto_cycle` is set to `False` and persisted to config.
 
+### 6. Timer View Enhancements
+- Timer preset is rendered as boxed `HH:MM:SS` fields with active-field highlight.
+- Mode/status line indicates current edit target and run state.
+- Inline hints are shown in the footer:
+  - Idle: `A:Field B:+/++ HoldB:0`
+  - Running: `HoldA:Stop A+B:Home`
+- Timer preset values (`timer_set_h`, `timer_set_m`, `timer_set_s`) are persisted in `config.json`.
+- `timer` is included in default auto/manual view cycling only while the timer is actively running.
+
 ## Example Usage
 
 ```python

@@ -113,7 +113,13 @@ class TimerInteraction(Interaction):
                 key = keys[field]
                 val = self.context.get(key, 0)
                 step = 5 if event_type == "repeat" else 1
-                self.context.set(key, (val + step) % max_vals[field])
+                self.context.set(key, (val + step) % max_vals[field], save=True)
+
+        # Quick reset while editing: hold B on a selected field.
+        if button_name == "BTN_B" and event_type == "long_press" and field > 0:
+            keys = [None, "timer_set_h", "timer_set_m", "timer_set_s"]
+            key = keys[field]
+            self.context.set(key, 0, save=True)
 
     def handle_combo(self, buttons_pressed):
         if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
