@@ -18,7 +18,8 @@ from ui.views.digital_clock import create_digital_clock_view
 from ui.views.settings import create_settings_view
 from ui.views.menu import create_menu_view
 from ui.views.timer_running import create_timer_running_view
-from ui.interaction import InteractionManager, DashboardInteraction, TimerInteraction, TimerRunningInteraction, SettingsInteraction, ClockInteraction, MenuInteraction
+from ui.views.timer_done import create_timer_done_view
+from ui.interaction import InteractionManager, DashboardInteraction, TimerInteraction, TimerRunningInteraction, TimerDoneInteraction, SettingsInteraction, ClockInteraction, MenuInteraction
 
 # Input
 from core.input import InputManager
@@ -41,6 +42,7 @@ async def main_loop():
     ui.add_view(create_settings_view())
     ui.add_view(create_menu_view())
     ui.add_view(create_timer_running_view())
+    ui.add_view(create_timer_done_view())
     ui.set_view("digital_clock")
 
     # Interaction Manager
@@ -48,6 +50,7 @@ async def main_loop():
     interact_mgr.register("dashboard", DashboardInteraction)
     interact_mgr.register("timer", TimerInteraction)
     interact_mgr.register("timer_running", TimerRunningInteraction)
+    interact_mgr.register("timer_done", TimerDoneInteraction)
     interact_mgr.register("settings", SettingsInteraction)
     interact_mgr.register("digital_clock", ClockInteraction)
     interact_mgr.register("analog_clock", ClockInteraction)
@@ -143,12 +146,12 @@ async def main_loop():
             ui.context.set("timer_progress", int((remaining / timer_duration) * 100) if timer_duration > 0 else 0)
             if remaining == 0:
                 ui.context.set("timer_active", False)
-                if ui.context.get("view") == "timer_running":
-                    ui.set_view("timer")
+                ui.context.set("timer_alert_active", True)
+                ui.set_view("timer_done")
         else:
             ui.context.set("timer_label", "IDLE")
             ui.context.set("timer_progress", 0)
-            if ui.context.get("view") == "timer_running":
+            if ui.context.get("view") == "timer_running" and not ui.context.get("timer_alert_active"):
                 ui.set_view("timer")
         
         # 3. Periodically switch views (only for dashboard/clocks if auto_cycle enabled)

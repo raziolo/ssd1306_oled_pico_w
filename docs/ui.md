@@ -5,7 +5,7 @@ The UI framework is a lightweight, component-based system designed for the SSD13
 ## Directory Structure
 - `ui/base.py`: Core components (`Text`, `Rect`, `Icon`, etc.) and `UIContext`.
 - `ui/manager.py`: `UIManager` for handling views and rendering.
-- `ui/views/`: Directory containing factory functions for specific screens (`dashboard`, `digital_clock`, `analog_clock`, `timer`, `timer_running`, `settings`, `menu`).
+- `ui/views/`: Directory containing factory functions for specific screens (`dashboard`, `digital_clock`, `analog_clock`, `timer`, `timer_running`, `timer_done`, `settings`, `menu`).
 
 ## Core Concepts
 
@@ -46,6 +46,8 @@ Orchestrates view transitions.
 - Timer preset values (`timer_set_h`, `timer_set_m`, `timer_set_s`) are persisted in `config.json`.
 - Active countdown uses dedicated `timer_running` view with a large time readout and stop-focused controls.
 - `timer_running` is included in default auto/manual view cycling only while the timer is actively running.
+- On completion, a blocking `timer_done` alert view is shown with an animated icon.
+- `timer_done` must be dismissed manually with `BTN_B` click before normal navigation resumes.
 
 ## Example Usage
 

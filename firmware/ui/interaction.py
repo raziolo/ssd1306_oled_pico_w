@@ -152,6 +152,17 @@ class TimerRunningInteraction(Interaction):
         if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
             self.context.set("view_trigger_cycle", True)
 
+class TimerDoneInteraction(Interaction):
+    """Blocking timer-finished alert; user must dismiss manually."""
+    def handle_event(self, button_name, event_type):
+        if button_name == "BTN_B" and event_type == "click":
+            self.context.set("timer_alert_active", False)
+            self.ui.set_view("timer")
+
+    def handle_combo(self, buttons_pressed):
+        # Intentionally ignored: alert view is blocking until dismissed.
+        pass
+
 class InteractionManager:
     """Maps views to their interaction handlers and manages robust input states."""
     STATE_IDLE = 0
@@ -179,6 +190,8 @@ class InteractionManager:
     def _open_menu(self, now):
         current = self.ui.context.get("view", "dashboard")
         if current == "menu":
+            return
+        if current == "timer_done":
             return
 
         if current == "timer_running":
@@ -249,8 +262,11 @@ class InteractionManager:
             # Check for Global Long Press Trigger while holding
             if not self.long_action_fired and duration > self.long_press_ms:
                 if "BTN_A" in self.combo_buttons and "BTN_B" in self.combo_buttons:
-                    print("[INTERACT] Global Long Press: Settings")
-                    self.ui.set_view("settings")
+                    if self.ui.context.get("view") == "timer_done":
+                        self.long_action_fired = True
+                    else:
+                        print("[INTERACT] Global Long Press: Settings")
+                        self.ui.set_view("settings")
                 
                 self.long_action_fired = True
             

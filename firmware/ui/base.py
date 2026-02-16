@@ -21,6 +21,7 @@ class UIContext:
             "free_mem": "0KB",
             "system_status": "Starting",
             "timer_active": False,
+            "timer_alert_active": False,
             "timer_remaining": 0,
             "timer_label": "00:00:00",
             "hours": 0,

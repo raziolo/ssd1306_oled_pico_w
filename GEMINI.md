@@ -16,6 +16,7 @@ This document serves as a persistent memory and architectural guide for Gemini C
 - **Timer Preset Persistence**: `timer_set_h`, `timer_set_m`, and `timer_set_s` are now config-backed and survive reboot/session restarts.
 - **Temporary Timer Rotation**: `timer_running` joins the default view cycle only when `timer_active=True`.
 - **Dedicated Active Timer Screen**: `timer_running` view is shown while countdown is active with a large time readout and stop-focused hints.
+- **Blocking Timer Completion Alert**: `timer_done` view appears at countdown completion with an animated bell and requires manual dismiss.
 - **Cycle Presets in Menu**: Menu supports persisted checkboxes for default rotation of `digital_clock`, `analog_clock`, and `dashboard`.
 - **Pico Manager Port Resilience**: `utils/pico_manager.py` now resolves COM ports dynamically per command/reconnect and retries on transient serial access errors.
 - **Hardware Stability**: Migrated to `SoftSPI` to resolve pin conflicts on GP16 (Hardware MISO) when used as a DC pin.
@@ -43,6 +44,7 @@ This document serves as a persistent memory and architectural guide for Gemini C
   - While running, `timer_running` is included in normal auto/manual view rotation; when stopped, it is removed from that cycle.
   - Only one timer instance is allowed; start triggers are ignored while already active.
   - In `timer_running`, short `A+B` performs cycle trigger like other cycle views.
+  - At `00:00:00`, UI switches to blocking `timer_done`; dismiss via `BTN_B` click.
 - **Pico Access Troubleshooting**:
   - If sync/monitor intermittently fails, check for stale fixed COM port assignments and other open serial clients.
   - New manager logic retries and falls back to detected Pico port when configured port disappears after reboot/reset.
