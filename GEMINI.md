@@ -15,6 +15,7 @@ This document serves as a persistent memory and architectural guide for Gemini C
 - **Timer UX Upgrade**: Timer view now has clearer HH:MM:SS edit boxes, mode/status text, and in-view input hints.
 - **Timer Preset Persistence**: `timer_set_h`, `timer_set_m`, and `timer_set_s` are now config-backed and survive reboot/session restarts.
 - **Temporary Timer Rotation**: `timer` joins the default view cycle only when `timer_active=True`.
+- **Pico Manager Port Resilience**: `utils/pico_manager.py` now resolves COM ports dynamically per command/reconnect and retries on transient serial access errors.
 - **Hardware Stability**: Migrated to `SoftSPI` to resolve pin conflicts on GP16 (Hardware MISO) when used as a DC pin.
 
 ## Technical Stack
@@ -37,6 +38,9 @@ This document serves as a persistent memory and architectural guide for Gemini C
   - `BTN_B` long-press on selected field resets that field to `0`.
   - `BTN_A` long-press starts/stops the countdown.
   - While running, `timer` is included in normal auto/manual view rotation; when stopped, it is removed from that cycle.
+- **Pico Access Troubleshooting**:
+  - If sync/monitor intermittently fails, check for stale fixed COM port assignments and other open serial clients.
+  - New manager logic retries and falls back to detected Pico port when configured port disappears after reboot/reset.
 
 ## TODOs
 - [ ] Implement more primitives (Circle, Line graphs).

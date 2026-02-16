@@ -49,8 +49,38 @@ class PicoManager:
     def __init__(self, port=PICO_PORT):
         self.port = port
         self.mpremote_base = ["uv", "run", "mpremote"]
-        if self.port != "auto":
-            self.mpremote_base += ["connect", self.port]
+
+    def _is_access_error(self, stderr):
+        if not stderr:
+            return False
+        err = stderr.lower()
+        return (
+            "failed to access" in err
+            or "could not open port" in err
+            or "permission denied" in err
+            or "file not found" in err
+        )
+
+    def _build_mpremote_cmd(self, args, timeout=3):
+        # Always resolve the port late to avoid stale COM port issues after reset/re-enumeration.
+        cmd = list(self.mpremote_base)
+        if self.port == "auto":
+            port_name = self._get_port(timeout=timeout)
+            if port_name:
+                cmd += ["connect", port_name]
+        else:
+            # Prefer configured port, but fallback to detected Pico port if configured one vanishes.
+            configured_exists = self.port in [p.device for p in serial.tools.list_ports.comports()]
+            if configured_exists:
+                cmd += ["connect", self.port]
+            else:
+                fallback = self._get_port(timeout=timeout)
+                if fallback:
+                    logger.warning(f"Configured port {self.port} not found; using detected port {fallback}.")
+                    cmd += ["connect", fallback]
+                else:
+                    cmd += ["connect", self.port]
+        return cmd + args
 
     def _get_port(self, timeout=5):
         start_time = time.time()
@@ -75,17 +105,26 @@ class PicoManager:
         return None
 
     def _run_command(self, args, capture_output=True):
-        cmd = self.mpremote_base + args
-        logger.debug(f"Running command: {' '.join(cmd)}")
-        try:
-            result = subprocess.run(cmd, capture_output=capture_output, text=True, check=True)
-            if result.stdout:
-                logger.info(f"Command output: {result.stdout.strip()}")
-            return result
-        except subprocess.CalledProcessError as e:
-            logger.error(f"Command failed with exit code {e.returncode}")
-            logger.error(f"Stderr: {e.stderr}")
-            raise
+        retries = 5
+        last_error = None
+        for attempt in range(1, retries + 1):
+            cmd = self._build_mpremote_cmd(args, timeout=2)
+            logger.debug(f"Running command (attempt {attempt}/{retries}): {' '.join(cmd)}")
+            try:
+                result = subprocess.run(cmd, capture_output=capture_output, text=True, check=True)
+                if result.stdout:
+                    logger.info(f"Command output: {result.stdout.strip()}")
+                return result
+            except subprocess.CalledProcessError as e:
+                last_error = e
+                logger.error(f"Command failed with exit code {e.returncode}")
+                logger.error(f"Stderr: {e.stderr}")
+                if attempt < retries and self._is_access_error(e.stderr):
+                    time.sleep(0.4)
+                    continue
+                raise
+        if last_error:
+            raise last_error
 
     def erase(self):
         logger.info("Starting erase operation...")
@@ -244,25 +283,38 @@ TIMEZONE_OFFSET = {TIMEZONE_OFFSET}
             # Wait a bit for the device to actually reboot and the OS to register it
             time.sleep(1.0)
 
-        port_name = self._get_port(timeout=10)
-        if not port_name:
-            logger.error("Could not find Pico port (timeout reached).")
-            return
-
-        logger.info(f"Starting Interactive Monitor on {port_name}...")
+        logger.info("Starting Interactive Monitor...")
         logger.info("[s] Sync | [a] Rescue + Sync All | [r] Restart | [q] Quit")
         
         ser = None
         retry_count = 0
         max_retries = 10
+        port_name = None
         
         while ser is None and retry_count < max_retries:
+            if self.port != "auto":
+                current_port = self.port
+                if current_port not in [p.device for p in serial.tools.list_ports.comports()]:
+                    detected = self._get_port(timeout=1)
+                    if detected:
+                        logger.warning(f"Configured port {self.port} not found; using detected port {detected}.")
+                        current_port = detected
+            else:
+                current_port = self._get_port(timeout=2)
+
+            if not current_port:
+                retry_count += 1
+                logger.debug(f"No Pico port found (attempt {retry_count}/{max_retries})")
+                time.sleep(1.0)
+                continue
+
             try:
-                ser = serial.Serial(port_name, 115200, timeout=0.01)
-                logger.debug(f"Successfully opened {port_name}")
+                ser = serial.Serial(current_port, 115200, timeout=0.01)
+                port_name = current_port
+                logger.info(f"Interactive Monitor attached to {port_name}")
             except (serial.SerialException, PermissionError, FileNotFoundError) as e:
                 retry_count += 1
-                logger.debug(f"Port {port_name} busy or not found (attempt {retry_count}/{max_retries}): {e}")
+                logger.debug(f"Port {current_port} busy or not found (attempt {retry_count}/{max_retries}): {e}")
                 time.sleep(1.0)
         
         if not ser:
@@ -295,13 +347,17 @@ TIMEZONE_OFFSET = {TIMEZONE_OFFSET}
                         except Exception as e:
                             logger.error(f"Sync failed: {e}")
                         
-                        # Wait and reopen
+                        # Wait and reopen (port can change after reset)
                         time.sleep(0.5)
                         ser = None
                         reopen_retries = 5
                         for _ in range(reopen_retries):
                             try:
-                                ser = serial.Serial(port_name, 115200, timeout=0.01)
+                                refreshed = self._get_port(timeout=2) if self.port == "auto" else self.port
+                                if refreshed not in [p.device for p in serial.tools.list_ports.comports()]:
+                                    refreshed = self._get_port(timeout=2) or refreshed
+                                ser = serial.Serial(refreshed, 115200, timeout=0.01)
+                                port_name = refreshed
                                 break
                             except:
                                 time.sleep(0.5)
@@ -320,12 +376,16 @@ TIMEZONE_OFFSET = {TIMEZONE_OFFSET}
                         except Exception as e:
                             logger.error(f"Operation failed: {e}")
                         
-                        # Wait and reopen
+                        # Wait and reopen (port can change after reset)
                         time.sleep(0.5)
                         ser = None
                         for _ in range(5):
                             try:
-                                ser = serial.Serial(port_name, 115200, timeout=0.01)
+                                refreshed = self._get_port(timeout=2) if self.port == "auto" else self.port
+                                if refreshed not in [p.device for p in serial.tools.list_ports.comports()]:
+                                    refreshed = self._get_port(timeout=2) or refreshed
+                                ser = serial.Serial(refreshed, 115200, timeout=0.01)
+                                port_name = refreshed
                                 break
                             except:
                                 time.sleep(0.5)
@@ -342,12 +402,16 @@ TIMEZONE_OFFSET = {TIMEZONE_OFFSET}
                         except Exception as e:
                             logger.error(f"Restart failed: {e}")
                         
-                        # Wait and reopen
+                        # Wait and reopen (port can change after reset)
                         time.sleep(1.0)
                         ser = None
                         for _ in range(5):
                             try:
-                                ser = serial.Serial(port_name, 115200, timeout=0.01)
+                                refreshed = self._get_port(timeout=2) if self.port == "auto" else self.port
+                                if refreshed not in [p.device for p in serial.tools.list_ports.comports()]:
+                                    refreshed = self._get_port(timeout=2) or refreshed
+                                ser = serial.Serial(refreshed, 115200, timeout=0.01)
+                                port_name = refreshed
                                 break
                             except:
                                 time.sleep(0.5)
