@@ -1,0 +1,8 @@
+.env
+.temp_secrets.py
+__pycache__/
+*.log
+.venv/
+.idea
+.github
+/firmware/secrets.py

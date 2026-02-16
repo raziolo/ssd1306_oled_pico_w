@@ -1,0 +1,212 @@
+import time
+
+class Interaction:
+    """Base class for view-specific interactions."""
+    def __init__(self, ui_manager):
+        self.ui = ui_manager
+        self.context = ui_manager.context
+
+    def handle_event(self, button_name, event_type):
+        """Override this to handle specific button events."""
+        pass
+
+    def handle_combo(self, buttons_pressed):
+        """Handle short combination (e.g. A+B click)."""
+        pass
+
+class DashboardInteraction(Interaction):
+    def handle_event(self, button_name, event_type):
+        # Removed B click -> Settings logic. 
+        # Dashboard is now view-only for single clicks unless we add new features.
+        pass
+
+    def handle_combo(self, buttons_pressed):
+        if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
+            # Short A+B: Cycle View
+            self.context.set("view_trigger_cycle", True)
+
+class SettingsInteraction(Interaction):
+    def handle_event(self, button_name, event_type):
+        idx = self.context.get("settings_index", 0)
+
+        if button_name == "BTN_A":
+            if event_type == "click":
+                # Navigate Down (Format, Zone, Brightness, AutoCycle)
+                self.context.set("settings_index", (idx + 1) % 4)
+
+        if button_name == "BTN_B":
+            if event_type == "click" or event_type == "repeat":
+                if idx == 0: # Time Format
+                    current = self.context.get("time_format", "24h")
+                    self.context.set("time_format", "12h" if current == "24h" else "24h", save=True)
+                
+                elif idx == 1: # Time Zone
+                    val = self.context.get("timezone_offset", 0)
+                    new_val = val + 1
+                    if new_val > 14: new_val = -12
+                    self.context.set("timezone_offset", new_val, save=True)
+
+                elif idx == 2: # Brightness
+                    val = self.context.get("brightness", 50)
+                    step = 5 if event_type == "repeat" else 1
+                    new_val = (val + step)
+                    if new_val > 100: new_val = 0
+                    self.context.set("brightness", new_val, save=True)
+                    # Apply immediately
+                    from core.display import display
+                    display.set_brightness(new_val)
+                
+                elif idx == 3: # Auto Cycle
+                    current = self.context.get("auto_cycle", True)
+                    self.context.set("auto_cycle", not current, save=True)
+
+    def handle_combo(self, buttons_pressed):
+        if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
+            # Short A+B: Exit to Dashboard
+            self.ui.set_view("dashboard")
+
+class ClockInteraction(Interaction):
+    """Interaction handler for clock views (just handles cycling)."""
+    def handle_combo(self, buttons_pressed):
+        if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
+            self.context.set("view_trigger_cycle", True)
+
+class TimerInteraction(Interaction):
+    def handle_event(self, button_name, event_type):
+        field = self.context.get("timer_edit_field", 0)
+        
+        if button_name == "BTN_A":
+            if event_type == "click":
+                # Cycle through H -> M -> S -> None
+                self.context.set("timer_edit_field", (field + 1) % 4)
+            elif event_type == "long_press":
+                # Start/Stop Timer
+                active = self.context.get("timer_active", False)
+                if not active:
+                    # Trigger a restart of the timer in main.py
+                    self.context.set("timer_trigger_start", True)
+                else:
+                    self.context.set("timer_active", False)
+
+        if button_name == "BTN_B" and field > 0:
+            if event_type == "click" or event_type == "repeat":
+                keys = [None, "timer_set_h", "timer_set_m", "timer_set_s"]
+                max_vals = [0, 24, 60, 60]
+                key = keys[field]
+                val = self.context.get(key, 0)
+                step = 5 if event_type == "repeat" else 1
+                self.context.set(key, (val + step) % max_vals[field])
+
+    def handle_combo(self, buttons_pressed):
+        if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
+            self.ui.set_view("dashboard")
+
+class InteractionManager:
+    """Maps views to their interaction handlers and manages robust input states."""
+    STATE_IDLE = 0
+    STATE_CHECKING = 1
+    STATE_HOLDING = 2
+    STATE_COOLDOWN = 3
+
+    def __init__(self, ui_manager):
+        self.ui = ui_manager
+        self.handlers = {}
+        
+        # State Machine
+        self.state = self.STATE_IDLE
+        self.state_time = 0
+        self.combo_debounce_ms = 100  # Time both must be held
+        self.long_press_ms = 2000     # Time to trigger global action
+        self.cooldown_ms = 500        # Time after release before new input
+        
+        self.combo_buttons = []
+        self.long_action_fired = False
+
+    def register(self, view_name, handler_class):
+        self.handlers[view_name] = handler_class(self.ui)
+
+    def update(self, input_manager):
+        now = time.ticks_ms()
+        
+        # 1. Get current pressed state
+        pressed = [name for name, btn in input_manager.buttons.items() if btn.is_pressed()]
+        count_pressed = len(pressed)
+
+        # 2. Get discrete events (clears the queue)
+        events = input_manager.get_events()
+
+        # State Machine Logic
+        if self.state == self.STATE_IDLE:
+            if count_pressed > 1:
+                # Potential combo start
+                self.state = self.STATE_CHECKING
+                self.state_time = now
+                # Suppress events this frame if we suspect a combo
+                events = [] 
+            else:
+                # Normal operation: Process events
+                pass
+
+        elif self.state == self.STATE_CHECKING:
+            if count_pressed > 1:
+                if time.ticks_diff(now, self.state_time) > self.combo_debounce_ms:
+                    # Confirmed Combo Start
+                    self.state = self.STATE_HOLDING
+                    self.state_time = now
+                    self.combo_buttons = list(pressed)
+                    self.long_action_fired = False
+            else:
+                # Combo failed (buttons released too early)
+                self.state = self.STATE_IDLE
+            
+            # Swallow all events during checking
+            events = []
+
+        elif self.state == self.STATE_HOLDING:
+            # Update combo buttons list if it grows (e.g. pressed A then B, now both)
+            if len(pressed) > len(self.combo_buttons):
+                self.combo_buttons = list(pressed)
+
+            duration = time.ticks_diff(now, self.state_time)
+            
+            # Check for Global Long Press Trigger while holding
+            if not self.long_action_fired and duration > self.long_press_ms:
+                if "BTN_A" in self.combo_buttons and "BTN_B" in self.combo_buttons:
+                    print("[INTERACT] Global Long Press: Settings")
+                    self.ui.set_view("settings")
+                
+                self.long_action_fired = True
+            
+            # Check for Release
+            if count_pressed == 0:
+                if not self.long_action_fired:
+                    # Released before long press -> Short Combo
+                    # Execute view-specific logic
+                    view_name = self.ui.context.get("view")
+                    handler = self.handlers.get(view_name)
+                    if handler:
+                        print(f"[INTERACT] Short Combo: {self.combo_buttons}")
+                        handler.handle_combo(self.combo_buttons)
+                
+                # All released, go to cooldown
+                self.state = self.STATE_COOLDOWN
+                self.state_time = now
+            
+            # Swallow all events while waiting for release
+            events = []
+
+        elif self.state == self.STATE_COOLDOWN:
+            if time.ticks_diff(now, self.state_time) > self.cooldown_ms:
+                self.state = self.STATE_IDLE
+            
+            # Swallow events during cooldown
+            events = []
+
+        # 3. Process Events (if not swallowed)
+        if events:
+            view_name = self.ui.context.get("view")
+            handler = self.handlers.get(view_name)
+            if handler:
+                for btn_name, ev_type in events:
+                    # print(f"[INTERACT] View: {view_name} | {btn_name}: {ev_type}")
+                    handler.handle_event(btn_name, ev_type)
