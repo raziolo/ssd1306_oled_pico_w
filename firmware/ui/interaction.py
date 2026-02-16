@@ -178,7 +178,7 @@ class InteractionManager:
         self.state = self.STATE_IDLE
         self.state_time = 0
         self.combo_debounce_ms = 80   # Time both must be held
-        self.long_press_ms = 2000     # Time to trigger global action
+        self.long_press_ms = 1200     # Time to trigger global action (configurable)
         self.cooldown_ms = 250        # Time after release before new input
         
         self.combo_buttons = []
@@ -210,6 +210,12 @@ class InteractionManager:
 
     def update(self, input_manager):
         now = time.ticks_ms()
+        # Runtime-configurable combo long-press threshold.
+        val = self.ui.context.get("combo_long_press_ms", 1200)
+        try:
+            self.long_press_ms = max(500, min(3000, int(val)))
+        except Exception:
+            self.long_press_ms = 1200
         
         # 1. Get current pressed state
         pressed = [name for name, btn in input_manager.buttons.items() if btn.is_pressed()]
@@ -265,8 +271,8 @@ class InteractionManager:
                     if self.ui.context.get("view") == "timer_done":
                         self.long_action_fired = True
                     else:
-                        print("[INTERACT] Global Long Press: Settings")
-                        self.ui.set_view("settings")
+                        print("[INTERACT] Global Long Press: Menu")
+                        self._open_menu(now)
                 
                 self.long_action_fired = True
             

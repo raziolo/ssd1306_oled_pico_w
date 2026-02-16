@@ -9,6 +9,7 @@ DEFAULT_CONFIG = {
     "brightness": 75,
     "wifi_sync_int": "15m",
     "auto_cycle": True,
+    "combo_long_press_ms": 1200,
     "cycle_digital_clock": True,
     "cycle_analog_clock": True,
     "cycle_dashboard": True,

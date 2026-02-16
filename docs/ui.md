@@ -29,6 +29,7 @@ Orchestrates view transitions.
 
 ### 5. Input + Navigation Patterns
 - Global shortcut: fast double-click on `BTN_B` opens the `menu` view from any screen.
+- Global long-press combo `A+B` opens the `menu` view from any non-blocking screen.
 - In `menu` view:
   - `BTN_A` moves selection.
   - `BTN_B` opens selected view.
@@ -36,7 +37,7 @@ Orchestrates view transitions.
   - `A+B` short combo returns to previous view.
 - When a view is opened from `menu`, `auto_cycle` is set to `False` and persisted to config.
 - Cycle checkboxes are available for default-cycle views (`digital_clock`, `analog_clock`, `dashboard`).
-- `settings` is excluded from cycle toggles.
+- `settings` is excluded from cycle toggles and is opened only from menu.
 - `timer_running` cycle behavior is fixed and automatic while timer is active.
 
 ### 6. Timer View Enhancements

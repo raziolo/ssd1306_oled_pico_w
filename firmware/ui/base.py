@@ -32,6 +32,7 @@ class UIContext:
             "timezone_offset": self.cfg.get("timezone_offset", 0),
             "brightness": self.cfg.get("brightness", 75),
             "auto_cycle": self.cfg.get("auto_cycle", True),
+            "combo_long_press_ms": self.cfg.get("combo_long_press_ms", 1200),
             "cycle_digital_clock": self.cfg.get("cycle_digital_clock", True),
             "cycle_analog_clock": self.cfg.get("cycle_analog_clock", True),
             "cycle_dashboard": self.cfg.get("cycle_dashboard", True),

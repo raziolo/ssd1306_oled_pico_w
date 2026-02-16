@@ -19,6 +19,7 @@ This document serves as a persistent memory and architectural guide for Gemini C
 - **Blocking Timer Completion Alert**: `timer_done` view appears at countdown completion with an animated bell and requires manual dismiss.
 - **Cycle Presets in Menu**: Menu supports persisted checkboxes for default rotation of `digital_clock`, `analog_clock`, and `dashboard`.
 - **UI Responsiveness Tuning**: Faster main loop/input polling, reduced click/double-click latency, and animation-aware rendering for smoother scrolling.
+- **Configurable Combo Long Press**: Global `A+B` long-press threshold is now `combo_long_press_ms` in `config.json` (default `1200` ms).
 - **Pico Manager Port Resilience**: `utils/pico_manager.py` now resolves COM ports dynamically per command/reconnect and retries on transient serial access errors.
 - **Hardware Stability**: Migrated to `SoftSPI` to resolve pin conflicts on GP16 (Hardware MISO) when used as a DC pin.
 
@@ -33,10 +34,12 @@ This document serves as a persistent memory and architectural guide for Gemini C
 - **View Switching**: The `UIManager` allows for smooth transitions between different `View` objects without manual screen clearing logic.
 - **Menu Navigation Workflow**:
   - Double-click `BTN_B` quickly to open `menu`.
+  - Global long-press `A+B` opens `menu` from non-blocking views.
   - Use `BTN_A` to move selection.
   - Use `BTN_B` to open selected view (disables/persists `auto_cycle=False`).
   - Use long-press `BTN_B` on checkbox-enabled rows to toggle participation in default cycle.
   - Use short `A+B` combo to go back to the previously active view.
+  - `settings` is reachable only through `menu`.
 - **Timer Interaction Workflow**:
   - `BTN_A` click cycles selected field (`H -> M -> S -> None`).
   - `BTN_B` click increments selected value, hold accelerates increments (`repeat`).
