@@ -17,7 +17,8 @@ from ui.views.analog_clock import create_analog_clock_view
 from ui.views.digital_clock import create_digital_clock_view
 from ui.views.settings import create_settings_view
 from ui.views.menu import create_menu_view
-from ui.interaction import InteractionManager, DashboardInteraction, TimerInteraction, SettingsInteraction, ClockInteraction, MenuInteraction
+from ui.views.timer_running import create_timer_running_view
+from ui.interaction import InteractionManager, DashboardInteraction, TimerInteraction, TimerRunningInteraction, SettingsInteraction, ClockInteraction, MenuInteraction
 
 # Input
 from core.input import InputManager
@@ -39,12 +40,14 @@ async def main_loop():
     ui.add_view(create_digital_clock_view())
     ui.add_view(create_settings_view())
     ui.add_view(create_menu_view())
+    ui.add_view(create_timer_running_view())
     ui.set_view("digital_clock")
 
     # Interaction Manager
     interact_mgr = InteractionManager(ui)
     interact_mgr.register("dashboard", DashboardInteraction)
     interact_mgr.register("timer", TimerInteraction)
+    interact_mgr.register("timer_running", TimerRunningInteraction)
     interact_mgr.register("settings", SettingsInteraction)
     interact_mgr.register("digital_clock", ClockInteraction)
     interact_mgr.register("analog_clock", ClockInteraction)
@@ -84,9 +87,17 @@ async def main_loop():
 
     while True:
         now = time.time()
-        view_cycle = ["digital_clock", "analog_clock", "dashboard"]
+        view_cycle = []
+        if ui.context.get("cycle_digital_clock", True):
+            view_cycle.append("digital_clock")
+        if ui.context.get("cycle_analog_clock", True):
+            view_cycle.append("analog_clock")
+        if ui.context.get("cycle_dashboard", True):
+            view_cycle.append("dashboard")
+        if not view_cycle:
+            view_cycle = ["dashboard"]
         if ui.context.get("timer_active"):
-            view_cycle.append("timer")
+            view_cycle.append("timer_running")
         
         # 0. Handle Manual Cycle (A+B)
         if ui.context.get("view_trigger_cycle"):
@@ -112,11 +123,13 @@ async def main_loop():
         
         # 2. Update Timer State
         if ui.context.get("timer_trigger_start"):
-            timer_duration = (ui.context.get("timer_set_h") * 3600 + 
-                             ui.context.get("timer_set_m") * 60 + 
-                             ui.context.get("timer_set_s"))
-            timer_start_abs = time.time()
-            ui.context.set("timer_active", True)
+            if not ui.context.get("timer_active"):
+                timer_duration = (ui.context.get("timer_set_h") * 3600 + 
+                                 ui.context.get("timer_set_m") * 60 + 
+                                 ui.context.get("timer_set_s"))
+                timer_start_abs = time.time()
+                ui.context.set("timer_active", True)
+                ui.set_view("timer_running")
             ui.context.set("timer_trigger_start", False)
 
         if ui.context.get("timer_active"):
@@ -130,9 +143,13 @@ async def main_loop():
             ui.context.set("timer_progress", int((remaining / timer_duration) * 100) if timer_duration > 0 else 0)
             if remaining == 0:
                 ui.context.set("timer_active", False)
+                if ui.context.get("view") == "timer_running":
+                    ui.set_view("timer")
         else:
             ui.context.set("timer_label", "IDLE")
             ui.context.set("timer_progress", 0)
+            if ui.context.get("view") == "timer_running":
+                ui.set_view("timer")
         
         # 3. Periodically switch views (only for dashboard/clocks if auto_cycle enabled)
         if ui.context.get("auto_cycle") and now - last_view_switch > 15 and ui.context.get("view") in view_cycle:

@@ -1,12 +1,5 @@
 from ui.base import Component, Rect, Text, ScaledText, Template, View
-
-MENU_ITEMS = [
-    ("DIGITAL CLOCK", "digital_clock"),
-    ("ANALOG CLOCK", "analog_clock"),
-    ("DASHBOARD", "dashboard"),
-    ("TIMER", "timer"),
-    ("SETTINGS", "settings"),
-]
+from ui.menu_config import MENU_ITEMS
 
 
 class MenuList(Component):
@@ -36,15 +29,22 @@ class MenuList(Component):
                 break
 
             row_y = self.y + offset_y + (row * self.row_h)
-            label = self.items[idx][0]
+            label, target, cycle_key = self.items[idx]
+            if cycle_key:
+                prefix = "[x]" if state.get(cycle_key, True) else "[ ]"
+            elif target == "timer":
+                prefix = "[~]"
+            else:
+                prefix = "   "
+            line = "{}{}".format(prefix, label)
 
             if idx == selected:
                 display.fill_rect(self.x + offset_x, row_y, 128, self.row_h, 1)
                 display.text(">", self.x + offset_x + 2, row_y + 1, 0)
-                display.text(label, self.x + offset_x + 12, row_y + 1, 0)
+                display.text(line, self.x + offset_x + 12, row_y + 1, 0)
             else:
                 display.text(" ", self.x + offset_x + 2, row_y + 1, 1)
-                display.text(label, self.x + offset_x + 12, row_y + 1, 1)
+                display.text(line, self.x + offset_x + 12, row_y + 1, 1)
 
 
 def create_menu_view():
@@ -54,6 +54,6 @@ def create_menu_view():
         Text("QUICK MENU", 24, 1, color=0),
         MenuList(MENU_ITEMS, y=12),
         Rect(0, 54, 128, 10, fill=False),
-        ScaledText("A:Move  B:Open  A+B:Back", 2, 56, scale=0.75),
+        ScaledText("A:Move B:Open HoldB:Toggle A+B:Back", 2, 56, scale=0.75),
     ])
     return View("menu", root)

@@ -1,6 +1,12 @@
 import time
+from ui.menu_config import MENU_ITEMS, MENU_TARGETS
 
-MENU_TARGETS = ["digital_clock", "analog_clock", "dashboard", "timer", "settings"]
+def _enabled_cycle_count(context):
+    count = 0
+    for _, _, cycle_key in MENU_ITEMS:
+        if cycle_key and context.get(cycle_key, True):
+            count += 1
+    return count
 
 class Interaction:
     """Base class for view-specific interactions."""
@@ -81,9 +87,18 @@ class MenuInteraction(Interaction):
             self.context.set("menu_index", (idx + 1) % len(MENU_TARGETS))
 
         if button_name == "BTN_B" and event_type == "click":
-            target = MENU_TARGETS[idx]
+            target = MENU_ITEMS[idx][1]
             self.context.set("auto_cycle", False, save=True)
             self.ui.set_view(target)
+
+        if button_name == "BTN_B" and event_type == "long_press":
+            cycle_key = MENU_ITEMS[idx][2]
+            if cycle_key:
+                current = self.context.get(cycle_key, True)
+                # Keep at least one default-cycle view enabled.
+                if current and _enabled_cycle_count(self.context) <= 1:
+                    return
+                self.context.set(cycle_key, not current, save=True)
 
     def handle_combo(self, buttons_pressed):
         if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
@@ -105,6 +120,7 @@ class TimerInteraction(Interaction):
                     self.context.set("timer_trigger_start", True)
                 else:
                     self.context.set("timer_active", False)
+                    self.ui.set_view("timer")
 
         if button_name == "BTN_B" and field > 0:
             if event_type == "click" or event_type == "repeat":
@@ -124,6 +140,17 @@ class TimerInteraction(Interaction):
     def handle_combo(self, buttons_pressed):
         if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
             self.ui.set_view("dashboard")
+
+class TimerRunningInteraction(Interaction):
+    """Interaction handler focused on stopping/exiting active timer."""
+    def handle_event(self, button_name, event_type):
+        if button_name == "BTN_A" and event_type == "long_press":
+            self.context.set("timer_active", False)
+            self.ui.set_view("timer")
+
+    def handle_combo(self, buttons_pressed):
+        if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
+            self.context.set("view_trigger_cycle", True)
 
 class InteractionManager:
     """Maps views to their interaction handlers and manages robust input states."""
@@ -153,6 +180,9 @@ class InteractionManager:
         current = self.ui.context.get("view", "dashboard")
         if current == "menu":
             return
+
+        if current == "timer_running":
+            current = "timer"
 
         try:
             idx = MENU_TARGETS.index(current)

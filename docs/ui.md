@@ -5,7 +5,7 @@ The UI framework is a lightweight, component-based system designed for the SSD13
 ## Directory Structure
 - `ui/base.py`: Core components (`Text`, `Rect`, `Icon`, etc.) and `UIContext`.
 - `ui/manager.py`: `UIManager` for handling views and rendering.
-- `ui/views/`: Directory containing factory functions for specific screens (`dashboard`, `digital_clock`, `analog_clock`, `timer`, `settings`, `menu`).
+- `ui/views/`: Directory containing factory functions for specific screens (`dashboard`, `digital_clock`, `analog_clock`, `timer`, `timer_running`, `settings`, `menu`).
 
 ## Core Concepts
 
@@ -30,8 +30,12 @@ Orchestrates view transitions.
 - In `menu` view:
   - `BTN_A` moves selection.
   - `BTN_B` opens selected view.
+  - `BTN_B` long-press toggles cycle checkbox for supported entries.
   - `A+B` short combo returns to previous view.
 - When a view is opened from `menu`, `auto_cycle` is set to `False` and persisted to config.
+- Cycle checkboxes are available for default-cycle views (`digital_clock`, `analog_clock`, `dashboard`).
+- `settings` is excluded from cycle toggles.
+- `timer_running` cycle behavior is fixed and automatic while timer is active.
 
 ### 6. Timer View Enhancements
 - Timer preset is rendered as boxed `HH:MM:SS` fields with active-field highlight.
@@ -40,7 +44,8 @@ Orchestrates view transitions.
   - Idle: `A:Field B:+/++ HoldB:0`
   - Running: `HoldA:Stop A+B:Home`
 - Timer preset values (`timer_set_h`, `timer_set_m`, `timer_set_s`) are persisted in `config.json`.
-- `timer` is included in default auto/manual view cycling only while the timer is actively running.
+- Active countdown uses dedicated `timer_running` view with a large time readout and stop-focused controls.
+- `timer_running` is included in default auto/manual view cycling only while the timer is actively running.
 
 ## Example Usage
 
