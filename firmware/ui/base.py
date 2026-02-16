@@ -30,6 +30,9 @@ class UIContext:
             "timezone_offset": self.cfg.get("timezone_offset", 0),
             "brightness": self.cfg.get("brightness", 75),
             "auto_cycle": self.cfg.get("auto_cycle", True),
+            "cycle_digital_clock": self.cfg.get("cycle_digital_clock", True),
+            "cycle_analog_clock": self.cfg.get("cycle_analog_clock", True),
+            "cycle_dashboard": self.cfg.get("cycle_dashboard", True),
             "wifi_sync_int": self.cfg.get("wifi_sync_int", "15m"),
             "settings_index": 0,
             "menu_index": 0,
@@ -63,13 +66,14 @@ class Component:
 
 class Text(Component):
     """Text component with simple template support: {{key}} and auto-scrolling."""
-    def __init__(self, text, x=0, y=0, w=128, color=1):
+    def __init__(self, text, x=0, y=0, w=128, color=1, scroll_speed=100):
         super().__init__(x, y)
         self.text_template = text
         self.w = w
         self.color = color
         self.scroll_pos = 0
         self.last_update = 0
+        self.scroll_speed = scroll_speed
 
     def _resolve_template(self, state):
         text = self.text_template
@@ -99,7 +103,7 @@ class Text(Component):
         else:
             # Handle scrolling
             now = time.ticks_ms()
-            if time.ticks_diff(now, self.last_update) > 50: # Scroll speed
+            if time.ticks_diff(now, self.last_update) > self.scroll_speed: # Scroll speed
                 self.scroll_pos = (self.scroll_pos + 1) % (text_width + 20)
                 self.last_update = now
                 if hasattr(state, "dirty"): state.dirty = True
