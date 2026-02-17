@@ -94,10 +94,16 @@ async def sync_messages(ui_context):
 
         msg = curr.get("message", "")
         ts = curr.get("updated_at", "")
-        ui_context.set("message_text", str(msg) if msg is not None else "")
+        live_text = str(msg) if msg is not None else ""
+        live_ts = "{} ({})".format(_humanize(ts), ts)
+
+        ui_context.set("message_live_text", live_text)
+        ui_context.set("message_live_timestamp_text", live_ts)
         ui_context.set("message_text_short", _clip_message(msg, 14))
-        ui_context.set("message_timestamp_text", "{} ({})".format(_humanize(ts), ts))
-        ui_context.set("message_status", "OK")
+        if not ui_context.get("message_history_override", False):
+            ui_context.set("message_text", live_text)
+            ui_context.set("message_timestamp_text", live_ts)
+            ui_context.set("message_status", "OK")
 
         # Keep history fetch lighter to reduce IO and perceived UI stalls.
         cycles = ui_context.get("message_sync_cycles", 0) + 1

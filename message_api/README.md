@@ -57,7 +57,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/message \
 ```
 
 Response shapes:
-- `GET /api/v1/message` -> `{ "id": 1, "message": "...", "updated_at": "..." }`
+- `GET /api/v1/message` -> latest message (resolved from newest history record): `{ "id": 123, "message": "...", "updated_at": "..." }`
 - `GET /api/v1/history` -> `{ "items": [{ "id": 10, "message": "...", "updated_at": "..." }, ...] }`
 
 ## Troubleshooting

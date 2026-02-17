@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import os
 
 from fastapi import Depends, FastAPI
@@ -29,6 +30,12 @@ app = FastAPI(title="Message API", version="0.1.0", lifespan=lifespan)
 API_PREFIX = os.getenv("API_PREFIX", "/api/v1")
 
 
+def _latest_history(db: Session) -> MessageHistory | None:
+    return db.execute(
+        select(MessageHistory).order_by(MessageHistory.id.desc()).limit(1)
+    ).scalar_one_or_none()
+
+
 @app.get("{}/health".format(API_PREFIX), dependencies=[Depends(require_token)])
 def health() -> dict[str, str]:
     return {"status": "ok"}
@@ -39,14 +46,15 @@ def current_message(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> MessageOut:
-    message = db.get(Message, settings.message_row_id)
-    if message is None:
-        message = Message(id=settings.message_row_id, content="")
-        db.add(message)
-        db.commit()
-        db.refresh(message)
+    latest = _latest_history(db)
+    if latest is not None:
+        return MessageOut(id=latest.id, message=latest.content, updated_at=latest.created_at)
 
-    return MessageOut(id=message.id, message=message.content, updated_at=message.updated_at)
+    # No history yet: return empty payload with synthetic id 0.
+    message = db.get(Message, settings.message_row_id)
+    if message is not None:
+        return MessageOut(id=0, message=message.content, updated_at=message.updated_at)
+    return MessageOut(id=0, message="", updated_at=datetime.now(timezone.utc))
 
 
 @app.post("{}/message".format(API_PREFIX), response_model=MessageOut, dependencies=[Depends(require_token)])
@@ -62,11 +70,13 @@ def update_message(
     else:
         message.content = payload.message
 
-    db.add(MessageHistory(content=payload.message))
+    history_row = MessageHistory(content=payload.message)
+    db.add(history_row)
     db.commit()
+    db.refresh(history_row)
     db.refresh(message)
 
-    return MessageOut(id=message.id, message=message.content, updated_at=message.updated_at)
+    return MessageOut(id=history_row.id, message=history_row.content, updated_at=history_row.created_at)
 
 
 @app.get("{}/history".format(API_PREFIX), response_model=HistoryOut, dependencies=[Depends(require_token)])

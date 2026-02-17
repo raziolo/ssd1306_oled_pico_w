@@ -23,6 +23,8 @@ This document serves as a persistent memory and architectural guide for Gemini C
 - **Configurable Combo Long Press**: Global `A+B` long-press threshold is now `combo_long_press_ms` in `config.json` (default `1200` ms).
 - **Message Sync + History**: Firmware periodically fetches current message/history from FastAPI (`/api/v1/message`, `/api/v1/history`) using token auth, with retry backoff and request timeouts.
 - **Token Auth Compatibility**: API token validation now accepts plaintext tokens (SHA-256 checked against digest) and already-digested tokens for backward compatibility.
+- **Message Source of Truth**: Backend now resolves current message from the latest history row, guaranteeing clients always read the newest posted message.
+- **History Override Toggle**: Selecting a message from on-device history sets a local override; long-press `BTN_B` on message view returns immediately to live/latest message sync behavior.
 - **Dashboard Message Policy**: Dashboard no longer renders message/timestamp; message content lives in a dedicated `message` view.
 - **Cron Stability Guard**: Cron jobs now avoid overlapping runs, preventing repeated network task pile-ups.
 - **History Browser View**: `message_history` view allows on-device list navigation and selection of historical messages for dashboard display.

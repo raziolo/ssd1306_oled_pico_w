@@ -36,6 +36,15 @@ class MessageInteraction(Interaction):
     def handle_event(self, button_name, event_type):
         if button_name == "BTN_B" and event_type == "click":
             self.ui.set_view("message_history")
+        if button_name == "BTN_B" and event_type == "long_press":
+            # Exit history override and return to live/latest payload immediately.
+            self.context.set("message_history_override", False)
+            self.context.set("message_text", self.context.get("message_live_text", ""))
+            self.context.set(
+                "message_timestamp_text",
+                self.context.get("message_live_timestamp_text", "Never updated"),
+            )
+            self.context.set("message_status", "OK")
 
     def handle_combo(self, buttons_pressed):
         if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
@@ -192,6 +201,7 @@ class MessageHistoryInteraction(Interaction):
 
         if button_name == "BTN_B" and event_type == "click":
             chosen = items[idx]
+            self.context.set("message_history_override", True)
             self.context.set("message_text", chosen.get("message", ""))
             self.context.set("message_text_short", self._clip(chosen.get("message", ""), 14))
             self.context.set(
