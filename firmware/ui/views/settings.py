@@ -21,8 +21,8 @@ class SettingItem(Template):
         # Draw background if selected
         if is_selected:
             color = 1
-            # Height 10px (fits 6px text + padding)
-            display.fill_rect(self.x + offset_x - 1, self.y + offset_y, 126, 10, 1)
+            # Height 8px for denser list (more rows).
+            display.fill_rect(self.x + offset_x - 1, self.y + offset_y, 126, 8, 1)
             self.txt_label.color = 0
             self.txt_value.color = 0
             
@@ -48,7 +48,7 @@ class ActionItem(Template):
         is_selected = (curr_idx == self.index)
 
         if is_selected:
-            display.fill_rect(self.x + offset_x - 1, self.y + offset_y, 126, 10, 1)
+            display.fill_rect(self.x + offset_x - 1, self.y + offset_y, 126, 8, 1)
             self.txt_label.color = 0
         else:
             self.txt_label.color = 1
@@ -64,9 +64,10 @@ def create_settings_view():
         
         # List of items (10px spacing, starting at y=12)
         SettingItem(0, "Time Format", "time_format", y=12),
-        SettingItem(1, "Time Zone", "timezone_offset", y=22),
-        SettingItem(2, "Brightness", "brightness", y=32),
-        SettingItem(3, "Auto Cycle", "auto_cycle", y=42),
-        ActionItem(4, "Exit Settings", y=52),
+        SettingItem(1, "Time Zone", "timezone_offset", y=20),
+        SettingItem(2, "Brightness", "brightness", y=28),
+        SettingItem(3, "Auto Cycle", "auto_cycle", y=36),
+        SettingItem(4, "Cycle Time", "cycle_interval_display", y=44),
+        ActionItem(5, "Exit Settings", y=52),
     ])
     return View("settings", root)

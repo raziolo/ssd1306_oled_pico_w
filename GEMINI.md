@@ -25,6 +25,8 @@ This document serves as a persistent memory and architectural guide for Gemini C
 - **Token Auth Compatibility**: API token validation now accepts plaintext tokens (SHA-256 checked against digest) and already-digested tokens for backward compatibility.
 - **Message Source of Truth**: Backend now resolves current message from the latest history row, guaranteeing clients always read the newest posted message.
 - **History Override Toggle**: Selecting a message from on-device history sets a local override; long-press `BTN_B` on message view returns immediately to live/latest message sync behavior.
+- **Message View Readability Upgrade**: Long message body now scrolls vertically inside a bounded box (word-wrapped, no horizontal overflow). Holding `BTN_A` during scroll temporarily increases speed for faster reading.
+- **Configurable Cycle Interval**: Settings now include `Cycle Time` with presets (`30s`, `1m`, `2m`, `3m`, `5m`, `10m`, `30m`, `60m`), persisted as `cycle_interval_s`. It is editable only when `auto_cycle=True`.
 - **Dashboard Message Policy**: Dashboard no longer renders message/timestamp; message content lives in a dedicated `message` view.
 - **Cron Stability Guard**: Cron jobs now avoid overlapping runs, preventing repeated network task pile-ups.
 - **History Browser View**: `message_history` view allows on-device list navigation and selection of historical messages for dashboard display.

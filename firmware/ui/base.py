@@ -4,6 +4,10 @@ import time
 
 import core.config as config
 
+
+CYCLE_INTERVAL_OPTIONS = (30, 60, 120, 180, 300, 600, 1800, 3600)
+
+
 class UIContext:
     """Global state and data management for the UI."""
     def __init__(self):
@@ -11,6 +15,9 @@ class UIContext:
         self.cfg = config.load_config()
         self.dirty = True # Needs initial redraw
         self.animating = False
+        cycle_interval_s = self.cfg.get("cycle_interval_s", 30)
+        if cycle_interval_s not in CYCLE_INTERVAL_OPTIONS:
+            cycle_interval_s = 30
         
         self.state = {
             "title": "Pico Dashboard",
@@ -28,6 +35,7 @@ class UIContext:
             "message_live_text": "No message yet",
             "message_live_timestamp_text": "Never updated",
             "message_history_override": False,
+            "message_scroll_boost_until": 0,
             "history_items": [],
             "history_index": 0,
             "message_sync_busy": False,
@@ -45,6 +53,8 @@ class UIContext:
             "timezone_offset": self.cfg.get("timezone_offset", 0),
             "brightness": self.cfg.get("brightness", 75),
             "auto_cycle": self.cfg.get("auto_cycle", True),
+            "cycle_interval_s": cycle_interval_s,
+            "cycle_interval_display": "",
             "combo_long_press_ms": self.cfg.get("combo_long_press_ms", 1200),
             "cycle_digital_clock": self.cfg.get("cycle_digital_clock", True),
             "cycle_analog_clock": self.cfg.get("cycle_analog_clock", True),

@@ -28,6 +28,13 @@ from ui.interaction import InteractionManager, DashboardInteraction, MessageInte
 from core.input import InputManager
 import secrets
 
+
+def _fmt_cycle_interval(seconds):
+    if seconds < 60:
+        return "{}s".format(seconds)
+    return "{}m".format(seconds // 60)
+
+
 async def main_loop():
     print("--- Pico Starting (Async) ---")
 
@@ -133,6 +140,13 @@ async def main_loop():
         ui.context.set("hours", h % 12 + m/60) # Smooth hour hand
         ui.context.set("minutes", m)
         ui.context.set("seconds", s)
+        if ui.context.get("auto_cycle", True):
+            ui.context.set(
+                "cycle_interval_display",
+                _fmt_cycle_interval(int(ui.context.get("cycle_interval_s", 30))),
+            )
+        else:
+            ui.context.set("cycle_interval_display", "Auto OFF")
 
         # Keep message retry status live while backoff is active.
         next_try = ui.context.get("message_sync_next_try", 0)
@@ -172,11 +186,15 @@ async def main_loop():
                 ui.set_view("timer")
         
         # 3. Periodically switch views (only for dashboard/clocks if auto_cycle enabled)
-        if ui.context.get("auto_cycle") and now - last_view_switch > 15 and ui.context.get("view") in view_cycle:
-            current_view = ui.context.get("view")
-            idx = view_cycle.index(current_view)
-            ui.set_view(view_cycle[(idx + 1) % len(view_cycle)])
-            last_view_switch = now
+        if ui.context.get("auto_cycle") and ui.context.get("view") in view_cycle:
+            cycle_interval_s = int(ui.context.get("cycle_interval_s", 30))
+            if cycle_interval_s < 30:
+                cycle_interval_s = 30
+            if now - last_view_switch > cycle_interval_s:
+                current_view = ui.context.get("view")
+                idx = view_cycle.index(current_view)
+                ui.set_view(view_cycle[(idx + 1) % len(view_cycle)])
+                last_view_switch = now
 
         # 4. Handle Interaction
         interact_mgr.update(input_mgr)

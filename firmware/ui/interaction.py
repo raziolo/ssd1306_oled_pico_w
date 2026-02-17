@@ -1,6 +1,17 @@
 import time
 from ui.menu_config import MENU_ITEMS, MENU_TARGETS
 
+
+CYCLE_INTERVAL_OPTIONS = (30, 60, 120, 180, 300, 600, 1800, 3600)
+
+
+def _fmt_cycle_interval(seconds):
+    if seconds < 60:
+        return "{}s".format(seconds)
+    mins = seconds // 60
+    return "{}m".format(mins)
+
+
 def _enabled_cycle_count(context):
     count = 0
     for _, _, cycle_key in MENU_ITEMS:
@@ -45,6 +56,8 @@ class MessageInteraction(Interaction):
                 self.context.get("message_live_timestamp_text", "Never updated"),
             )
             self.context.set("message_status", "OK")
+        if button_name == "BTN_A" and (event_type == "long_press" or event_type == "repeat"):
+            self.context.set("message_scroll_boost_until", time.ticks_ms() + 220)
 
     def handle_combo(self, buttons_pressed):
         if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
@@ -56,8 +69,8 @@ class SettingsInteraction(Interaction):
 
         if button_name == "BTN_A":
             if event_type == "click":
-                # Navigate Down (Format, Zone, Brightness, AutoCycle, Exit)
-                self.context.set("settings_index", (idx + 1) % 5)
+                # Navigate Down (Format, Zone, Brightness, AutoCycle, CycleTime, Exit)
+                self.context.set("settings_index", (idx + 1) % 6)
 
         if button_name == "BTN_B":
             if event_type == "click" or event_type == "repeat":
@@ -84,7 +97,16 @@ class SettingsInteraction(Interaction):
                 elif idx == 3: # Auto Cycle
                     current = self.context.get("auto_cycle", True)
                     self.context.set("auto_cycle", not current, save=True)
-                elif idx == 4 and event_type == "click":  # Exit Settings
+                elif idx == 4 and self.context.get("auto_cycle", True): # Cycle Time
+                    current = int(self.context.get("cycle_interval_s", 30))
+                    try:
+                        pos = CYCLE_INTERVAL_OPTIONS.index(current)
+                    except ValueError:
+                        pos = 0
+                    new_val = CYCLE_INTERVAL_OPTIONS[(pos + 1) % len(CYCLE_INTERVAL_OPTIONS)]
+                    self.context.set("cycle_interval_s", new_val, save=True)
+                    self.context.set("cycle_interval_display", _fmt_cycle_interval(new_val))
+                elif idx == 5 and event_type == "click":  # Exit Settings
                     self.ui.set_view("menu")
 
     def handle_combo(self, buttons_pressed):
