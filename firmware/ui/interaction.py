@@ -47,8 +47,8 @@ class SettingsInteraction(Interaction):
 
         if button_name == "BTN_A":
             if event_type == "click":
-                # Navigate Down (Format, Zone, Brightness, AutoCycle)
-                self.context.set("settings_index", (idx + 1) % 4)
+                # Navigate Down (Format, Zone, Brightness, AutoCycle, Exit)
+                self.context.set("settings_index", (idx + 1) % 5)
 
         if button_name == "BTN_B":
             if event_type == "click" or event_type == "repeat":
@@ -75,6 +75,8 @@ class SettingsInteraction(Interaction):
                 elif idx == 3: # Auto Cycle
                     current = self.context.get("auto_cycle", True)
                     self.context.set("auto_cycle", not current, save=True)
+                elif idx == 4 and event_type == "click":  # Exit Settings
+                    self.ui.set_view("menu")
 
     def handle_combo(self, buttons_pressed):
         if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
@@ -223,6 +225,7 @@ class InteractionManager:
         
         self.combo_buttons = []
         self.long_action_fired = False
+        self._needs_release = False
 
     def register(self, view_name, handler_class):
         self.handlers[view_name] = handler_class(self.ui)
@@ -245,6 +248,8 @@ class InteractionManager:
         self.ui.context.set("menu_last_view", current)
         self.ui.context.set("menu_index", idx)
         self.ui.set_view("menu")
+        # Prevent held combo from being reinterpreted as an immediate "A+B back" in menu.
+        self._needs_release = True
         self.state = self.STATE_COOLDOWN
         self.state_time = now
 
@@ -335,8 +340,13 @@ class InteractionManager:
             events = []
 
         elif self.state == self.STATE_COOLDOWN:
-            if time.ticks_diff(now, self.state_time) > self.cooldown_ms:
-                self.state = self.STATE_IDLE
+            if count_pressed > 0 and self._needs_release:
+                # Stay in cooldown until the user releases the buttons.
+                self.state_time = now
+            elif count_pressed == 0:
+                self._needs_release = False
+                if time.ticks_diff(now, self.state_time) > self.cooldown_ms:
+                    self.state = self.STATE_IDLE
             
             # Swallow events during cooldown
             events = []

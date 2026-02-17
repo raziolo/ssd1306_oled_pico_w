@@ -8,6 +8,8 @@ Self-contained FastAPI service for message updates, designed to be deployable or
 - `GET /history` (token required): reads recent message history
 - `GET /health` (token required): returns `{ "status": "ok" }`
 - Token auth via SHA-256 digest comparison (`X-API-Token` header)
+  - Preferred header value is plaintext token (server hashes and compares)
+  - Backward-compatible: digest value in header is also accepted
 - PostgreSQL via `DATABASE_URL`
 
 ## Setup (uv)

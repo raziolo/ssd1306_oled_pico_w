@@ -35,6 +35,26 @@ class SettingItem(Template):
 
         super().draw(display, offset_x, offset_y, state)
 
+
+class ActionItem(Template):
+    """Selectable row without a value field (e.g. Exit)."""
+    def __init__(self, index, label, x=2, y=0):
+        self.index = index
+        self.txt_label = ScaledText(label, 12, 2, scale=0.75)
+        super().__init__([self.txt_label], x, y)
+
+    def draw(self, display, offset_x=0, offset_y=0, state={}):
+        curr_idx = state.get("settings_index", 0)
+        is_selected = (curr_idx == self.index)
+
+        if is_selected:
+            display.fill_rect(self.x + offset_x - 1, self.y + offset_y, 126, 10, 1)
+            self.txt_label.color = 0
+        else:
+            self.txt_label.color = 1
+
+        super().draw(display, offset_x, offset_y, state)
+
 def create_settings_view():
     """Factory for the settings view."""
     root = Template([
@@ -47,9 +67,6 @@ def create_settings_view():
         SettingItem(1, "Time Zone", "timezone_offset", y=22),
         SettingItem(2, "Brightness", "brightness", y=32),
         SettingItem(3, "Auto Cycle", "auto_cycle", y=42),
-        
-        # Navigation hints (Bottom)
-        Rect(0, 54, 128, 10, fill=False),
-        ScaledText("A:Next  B:Mod  A+B:Exit", 4, 56, scale=0.75)
+        ActionItem(4, "Exit Settings", y=52),
     ])
     return View("settings", root)

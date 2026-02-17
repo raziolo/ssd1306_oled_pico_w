@@ -11,6 +11,11 @@ except ModuleNotFoundError:
 
 
 def _token_matches(token: str, digest: str) -> bool:
+    # Backward compatibility:
+    # - preferred: plaintext token in header, hashed then compared
+    # - supported: already-digested token in header (exact digest compare)
+    if hmac.compare_digest(token, digest):
+        return True
     computed = hashlib.sha256(token.encode("utf-8")).hexdigest()
     return hmac.compare_digest(computed, digest)
 
