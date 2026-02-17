@@ -8,6 +8,7 @@ from core import time as time_manager
 from core import cron as cron_manager
 from core.display import display
 from jobs.system_stats import report_stats
+from jobs.message_sync import sync_messages
 
 # UI Modules
 from ui.manager import UIManager
@@ -19,7 +20,9 @@ from ui.views.settings import create_settings_view
 from ui.views.menu import create_menu_view
 from ui.views.timer_running import create_timer_running_view
 from ui.views.timer_done import create_timer_done_view
-from ui.interaction import InteractionManager, DashboardInteraction, TimerInteraction, TimerRunningInteraction, TimerDoneInteraction, SettingsInteraction, ClockInteraction, MenuInteraction
+from ui.views.message_history import create_message_history_view
+from ui.views.message import create_message_view
+from ui.interaction import InteractionManager, DashboardInteraction, MessageInteraction, TimerInteraction, TimerRunningInteraction, TimerDoneInteraction, MessageHistoryInteraction, SettingsInteraction, ClockInteraction, MenuInteraction
 
 # Input
 from core.input import InputManager
@@ -43,14 +46,18 @@ async def main_loop():
     ui.add_view(create_menu_view())
     ui.add_view(create_timer_running_view())
     ui.add_view(create_timer_done_view())
+    ui.add_view(create_message_view())
+    ui.add_view(create_message_history_view())
     ui.set_view("digital_clock")
 
     # Interaction Manager
     interact_mgr = InteractionManager(ui)
     interact_mgr.register("dashboard", DashboardInteraction)
+    interact_mgr.register("message", MessageInteraction)
     interact_mgr.register("timer", TimerInteraction)
     interact_mgr.register("timer_running", TimerRunningInteraction)
     interact_mgr.register("timer_done", TimerDoneInteraction)
+    interact_mgr.register("message_history", MessageHistoryInteraction)
     interact_mgr.register("settings", SettingsInteraction)
     interact_mgr.register("digital_clock", ClockInteraction)
     interact_mgr.register("analog_clock", ClockInteraction)
@@ -74,6 +81,7 @@ async def main_loop():
 
     # Setup Cron Jobs
     cron_manager.manager.add_job("SystemStats", 30, report_stats, args=(ui.context,))
+    cron_manager.manager.add_job("MessageSync", 20, sync_messages, args=(ui.context,))
     cron_manager.manager.start()
 
     # Timer Setup (from persisted preset)
@@ -97,6 +105,8 @@ async def main_loop():
             view_cycle.append("analog_clock")
         if ui.context.get("cycle_dashboard", True):
             view_cycle.append("dashboard")
+        if ui.context.get("cycle_message", True):
+            view_cycle.append("message")
         if not view_cycle:
             view_cycle = ["dashboard"]
         if ui.context.get("timer_active"):
@@ -123,6 +133,13 @@ async def main_loop():
         ui.context.set("hours", h % 12 + m/60) # Smooth hour hand
         ui.context.set("minutes", m)
         ui.context.set("seconds", s)
+
+        # Keep message retry status live while backoff is active.
+        next_try = ui.context.get("message_sync_next_try", 0)
+        if next_try:
+            remaining_retry = int(next_try - now)
+            if remaining_retry > 0:
+                ui.context.set("message_status", "Retry in {}s".format(remaining_retry))
         
         # 2. Update Timer State
         if ui.context.get("timer_trigger_start"):

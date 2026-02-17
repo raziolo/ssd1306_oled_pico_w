@@ -5,7 +5,7 @@ The UI framework is a lightweight, component-based system designed for the SSD13
 ## Directory Structure
 - `ui/base.py`: Core components (`Text`, `Rect`, `Icon`, etc.) and `UIContext`.
 - `ui/manager.py`: `UIManager` for handling views and rendering.
-- `ui/views/`: Directory containing factory functions for specific screens (`dashboard`, `digital_clock`, `analog_clock`, `timer`, `timer_running`, `timer_done`, `settings`, `menu`).
+- `ui/views/`: Directory containing factory functions for specific screens (`dashboard`, `digital_clock`, `analog_clock`, `message`, `timer`, `timer_running`, `timer_done`, `message_history`, `settings`, `menu`).
 
 ## Core Concepts
 
@@ -36,9 +36,10 @@ Orchestrates view transitions.
   - `BTN_B` long-press toggles cycle checkbox for supported entries.
   - `A+B` short combo returns to previous view.
 - When a view is opened from `menu`, `auto_cycle` is set to `False` and persisted to config.
-- Cycle checkboxes are available for default-cycle views (`digital_clock`, `analog_clock`, `dashboard`).
+- Cycle checkboxes are available for default-cycle views (`digital_clock`, `analog_clock`, `dashboard`, `message`).
 - `settings` is excluded from cycle toggles and is opened only from menu.
 - `timer_running` cycle behavior is fixed and automatic while timer is active.
+- `message` view `BTN_B` click opens `message_history` list view.
 
 ### 6. Timer View Enhancements
 - Timer preset is rendered as boxed `HH:MM:SS` fields with active-field highlight.
@@ -52,6 +53,7 @@ Orchestrates view transitions.
 - On completion, a blocking `timer_done` alert view is shown with an animated icon.
 - `timer_done` must be dismissed manually with `BTN_B` click before normal navigation resumes.
 - Main loop runs at higher frequency (`~100Hz`) for faster input and smoother UI updates.
+- Dashboard no longer renders message content; message text/timestamp are shown in the dedicated `message` view.
 
 ## Example Usage
 

@@ -11,3 +11,13 @@ class MessageOut(BaseModel):
     id: int
     message: str
     updated_at: datetime
+
+
+class HistoryItem(BaseModel):
+    id: int
+    message: str
+    updated_at: datetime
+
+
+class HistoryOut(BaseModel):
+    items: list[HistoryItem]

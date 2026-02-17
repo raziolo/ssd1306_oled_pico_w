@@ -44,6 +44,9 @@ PIN_RST = os.getenv("PIN_RST", "20")
 WIDTH = os.getenv("WIDTH", "128")
 HEIGHT = os.getenv("HEIGHT", "64")
 TIMEZONE_OFFSET = os.getenv("TIMEZONE_OFFSET", "0")
+MESSAGE_API_BASE_URL = os.getenv("MESSAGE_API_BASE_URL", "")
+MESSAGE_API_PREFIX = os.getenv("MESSAGE_API_PREFIX", "/api/v1")
+MESSAGE_API_TOKEN = os.getenv("MESSAGE_API_TOKEN", "")
 
 class PicoManager:
     def __init__(self, port=PICO_PORT):
@@ -174,6 +177,9 @@ PIN_RST = {PIN_RST}
 WIDTH = {WIDTH}
 HEIGHT = {HEIGHT}
 TIMEZONE_OFFSET = {TIMEZONE_OFFSET}
+MESSAGE_API_BASE_URL = '{MESSAGE_API_BASE_URL}'
+MESSAGE_API_PREFIX = '{MESSAGE_API_PREFIX}'
+MESSAGE_API_TOKEN = '{MESSAGE_API_TOKEN}'
 """
         secrets_file = Path("firmware/secrets.py")
         secrets_file.write_text(secrets_content)

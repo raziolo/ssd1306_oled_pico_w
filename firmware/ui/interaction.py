@@ -24,13 +24,21 @@ class Interaction:
 
 class DashboardInteraction(Interaction):
     def handle_event(self, button_name, event_type):
-        # Removed B click -> Settings logic. 
-        # Dashboard is now view-only for single clicks unless we add new features.
         pass
 
     def handle_combo(self, buttons_pressed):
         if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
             # Short A+B: Cycle View
+            self.context.set("view_trigger_cycle", True)
+
+
+class MessageInteraction(Interaction):
+    def handle_event(self, button_name, event_type):
+        if button_name == "BTN_B" and event_type == "click":
+            self.ui.set_view("message_history")
+
+    def handle_combo(self, buttons_pressed):
+        if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
             self.context.set("view_trigger_cycle", True)
 
 class SettingsInteraction(Interaction):
@@ -162,6 +170,38 @@ class TimerDoneInteraction(Interaction):
     def handle_combo(self, buttons_pressed):
         # Intentionally ignored: alert view is blocking until dismissed.
         pass
+
+
+class MessageHistoryInteraction(Interaction):
+    def _clip(self, text, n=14):
+        txt = str(text) if text is not None else ""
+        if len(txt) <= n:
+            return txt
+        return txt[: max(0, n - 3)] + "..."
+
+    def handle_event(self, button_name, event_type):
+        items = self.context.get("history_items", [])
+        if not items:
+            return
+
+        idx = self.context.get("history_index", 0)
+        if button_name == "BTN_A" and (event_type == "click" or event_type == "repeat"):
+            self.context.set("history_index", (idx + 1) % len(items))
+
+        if button_name == "BTN_B" and event_type == "click":
+            chosen = items[idx]
+            self.context.set("message_text", chosen.get("message", ""))
+            self.context.set("message_text_short", self._clip(chosen.get("message", ""), 14))
+            self.context.set(
+                "message_timestamp_text",
+                "Updated {} ({})".format(chosen.get("human", "unknown"), chosen.get("timestamp", "")),
+            )
+            self.context.set("message_status", "From history")
+            self.ui.set_view("message")
+
+    def handle_combo(self, buttons_pressed):
+        if "BTN_A" in buttons_pressed and "BTN_B" in buttons_pressed:
+            self.ui.set_view("message")
 
 class InteractionManager:
     """Maps views to their interaction handlers and manages robust input states."""

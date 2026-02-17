@@ -13,6 +13,7 @@ DEFAULT_CONFIG = {
     "cycle_digital_clock": True,
     "cycle_analog_clock": True,
     "cycle_dashboard": True,
+    "cycle_message": True,
     "timer_set_h": 0,
     "timer_set_m": 5,
     "timer_set_s": 0,

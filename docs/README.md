@@ -35,6 +35,9 @@ This project provides a structured way to build multi-view applications on Micro
     PIN_CS=17
     PIN_DC=16
     PIN_RST=20
+    MESSAGE_API_BASE_URL="http://192.168.1.10:8000"
+    MESSAGE_API_PREFIX="/api/v1"
+    MESSAGE_API_TOKEN="your-plaintext-api-token"
     ```
 
 4.  **Install dependencies**:

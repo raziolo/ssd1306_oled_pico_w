@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     database_url: str = Field(alias="DATABASE_URL")
     token_digest: str = Field(alias="TOKEN_DIGEST")
     message_row_id: int = Field(default=1, alias="MESSAGE_ROW_ID")
+    api_prefix: str = Field(default="/api/v1", alias="API_PREFIX")
 
 
 @lru_cache
