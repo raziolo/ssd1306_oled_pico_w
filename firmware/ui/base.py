@@ -4,12 +4,20 @@ import time
 
 import core.config as config
 
+
+CYCLE_INTERVAL_OPTIONS = (30, 60, 120, 180, 300, 600, 1800, 3600)
+
+
 class UIContext:
     """Global state and data management for the UI."""
     def __init__(self):
         # Load persisted settings
         self.cfg = config.load_config()
         self.dirty = True # Needs initial redraw
+        self.animating = False
+        cycle_interval_s = self.cfg.get("cycle_interval_s", 30)
+        if cycle_interval_s not in CYCLE_INTERVAL_OPTIONS:
+            cycle_interval_s = 30
         
         self.state = {
             "title": "Pico Dashboard",
@@ -20,7 +28,22 @@ class UIContext:
             "view": "dashboard",
             "free_mem": "0KB",
             "system_status": "Starting",
+            "message_status": "Waiting sync",
+            "message_text": "No message yet",
+            "message_text_short": "No message",
+            "message_timestamp_text": "Never updated",
+            "message_live_text": "No message yet",
+            "message_live_timestamp_text": "Never updated",
+            "message_history_override": False,
+            "message_scroll_boost_until": 0,
+            "history_items": [],
+            "history_index": 0,
+            "message_sync_busy": False,
+            "message_sync_cycles": 0,
+            "message_sync_failures": 0,
+            "message_sync_next_try": 0,
             "timer_active": False,
+            "timer_alert_active": False,
             "timer_remaining": 0,
             "timer_label": "00:00:00",
             "hours": 0,
@@ -30,12 +53,21 @@ class UIContext:
             "timezone_offset": self.cfg.get("timezone_offset", 0),
             "brightness": self.cfg.get("brightness", 75),
             "auto_cycle": self.cfg.get("auto_cycle", True),
+            "cycle_interval_s": cycle_interval_s,
+            "cycle_interval_display": "",
+            "combo_long_press_ms": self.cfg.get("combo_long_press_ms", 1200),
+            "cycle_digital_clock": self.cfg.get("cycle_digital_clock", True),
+            "cycle_analog_clock": self.cfg.get("cycle_analog_clock", True),
+            "cycle_dashboard": self.cfg.get("cycle_dashboard", True),
+            "cycle_message": self.cfg.get("cycle_message", True),
             "wifi_sync_int": self.cfg.get("wifi_sync_int", "15m"),
             "settings_index": 0,
+            "menu_index": 0,
+            "menu_last_view": "digital_clock",
             "timer_edit_field": 0, # 0: None, 1: H, 2: M, 3: S
-            "timer_set_h": 0,
-            "timer_set_m": 5,
-            "timer_set_s": 0
+            "timer_set_h": self.cfg.get("timer_set_h", 0),
+            "timer_set_m": self.cfg.get("timer_set_m", 5),
+            "timer_set_s": self.cfg.get("timer_set_s", 0)
         }
     
     def set(self, key, value, save=False):
@@ -61,13 +93,14 @@ class Component:
 
 class Text(Component):
     """Text component with simple template support: {{key}} and auto-scrolling."""
-    def __init__(self, text, x=0, y=0, w=128, color=1):
+    def __init__(self, text, x=0, y=0, w=128, color=1, scroll_speed=25):
         super().__init__(x, y)
         self.text_template = text
         self.w = w
         self.color = color
         self.scroll_pos = 0
         self.last_update = 0
+        self.scroll_speed = scroll_speed
 
     def _resolve_template(self, state):
         text = self.text_template
@@ -96,8 +129,10 @@ class Text(Component):
             display.text(text, draw_x, draw_y, self.color)
         else:
             # Handle scrolling
+            if hasattr(state, "animating"):
+                state.animating = True
             now = time.ticks_ms()
-            if time.ticks_diff(now, self.last_update) > 50: # Scroll speed
+            if time.ticks_diff(now, self.last_update) > self.scroll_speed: # Scroll speed
                 self.scroll_pos = (self.scroll_pos + 1) % (text_width + 20)
                 self.last_update = now
                 if hasattr(state, "dirty"): state.dirty = True
@@ -111,8 +146,8 @@ class Text(Component):
 
 class ScaledText(Text):
     """Scaled text using the built-in 8x8 font with float scaling support."""
-    def __init__(self, text, x=0, y=0, w=128, scale=1.0, color=1):
-        super().__init__(text, x, y, w, color)
+    def __init__(self, text, x=0, y=0, w=128, scale=1.0, color=1, scroll_speed=25):
+        super().__init__(text, x, y, w, color, scroll_speed=scroll_speed)
         self.scale = scale
         self.char_buf = bytearray(8)
         self.char_fbuf = framebuf.FrameBuffer(self.char_buf, 8, 8, framebuf.MONO_HLSB)
@@ -127,8 +162,10 @@ class ScaledText(Text):
         
         current_scroll = 0
         if text_width > self.w:
+            if hasattr(state, "animating"):
+                state.animating = True
             now = time.ticks_ms()
-            if time.ticks_diff(now, self.last_update) > 50:
+            if time.ticks_diff(now, self.last_update) > self.scroll_speed:
                 self.scroll_pos = (self.scroll_pos + 1) % (text_width + 20)
                 self.last_update = now
                 if hasattr(state, "dirty"): state.dirty = True

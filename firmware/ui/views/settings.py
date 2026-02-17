@@ -21,8 +21,8 @@ class SettingItem(Template):
         # Draw background if selected
         if is_selected:
             color = 1
-            # Height 10px (fits 6px text + padding)
-            display.fill_rect(self.x + offset_x - 1, self.y + offset_y, 126, 10, 1)
+            # Height 8px for denser list (more rows).
+            display.fill_rect(self.x + offset_x - 1, self.y + offset_y, 126, 8, 1)
             self.txt_label.color = 0
             self.txt_value.color = 0
             
@@ -35,6 +35,26 @@ class SettingItem(Template):
 
         super().draw(display, offset_x, offset_y, state)
 
+
+class ActionItem(Template):
+    """Selectable row without a value field (e.g. Exit)."""
+    def __init__(self, index, label, x=2, y=0):
+        self.index = index
+        self.txt_label = ScaledText(label, 12, 2, scale=0.75)
+        super().__init__([self.txt_label], x, y)
+
+    def draw(self, display, offset_x=0, offset_y=0, state={}):
+        curr_idx = state.get("settings_index", 0)
+        is_selected = (curr_idx == self.index)
+
+        if is_selected:
+            display.fill_rect(self.x + offset_x - 1, self.y + offset_y, 126, 8, 1)
+            self.txt_label.color = 0
+        else:
+            self.txt_label.color = 1
+
+        super().draw(display, offset_x, offset_y, state)
+
 def create_settings_view():
     """Factory for the settings view."""
     root = Template([
@@ -44,12 +64,10 @@ def create_settings_view():
         
         # List of items (10px spacing, starting at y=12)
         SettingItem(0, "Time Format", "time_format", y=12),
-        SettingItem(1, "Time Zone", "timezone_offset", y=22),
-        SettingItem(2, "Brightness", "brightness", y=32),
-        SettingItem(3, "Auto Cycle", "auto_cycle", y=42),
-        
-        # Navigation hints (Bottom)
-        Rect(0, 54, 128, 10, fill=False),
-        ScaledText("A:Next  B:Mod  A+B:Exit", 4, 56, scale=0.75)
+        SettingItem(1, "Time Zone", "timezone_offset", y=20),
+        SettingItem(2, "Brightness", "brightness", y=28),
+        SettingItem(3, "Auto Cycle", "auto_cycle", y=36),
+        SettingItem(4, "Cycle Time", "cycle_interval_display", y=44),
+        ActionItem(5, "Exit Settings", y=52),
     ])
     return View("settings", root)

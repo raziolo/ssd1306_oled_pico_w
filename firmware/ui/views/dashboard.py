@@ -12,11 +12,11 @@ def create_dashboard_view():
         Text("Time: {{ time }}", 5, 15),
         Text("Mem:  {{ free_mem }}", 5, 25),
         Text("Stat: {{ system_status }}", 5, 35),
-        Text("Msg:  Welcome to the Raspberry Pi Pico W SSD1306 Dashboard! Enjoy your stay.", 5, 45, w=118),
-        
+        Text("WiFi: {{ wifi_status }}", 5, 45, w=118),
+
         # Footer
         Rect(0, 52, 128, 12, fill=False),
         Icon(ICONS["calendar"], 4, 54, 8, 8),
-        Text("{{ date }}", 15, 54),
+        Text("{{ date }}", 15, 54, w=109),
     ])
     return View("dashboard", root)

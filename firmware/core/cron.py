@@ -13,9 +13,15 @@ class CronJob:
         self.last_run = 0
         self.failures = 0
         self.success_count = 0
+        self.running = False
 
     async def run(self):
         """Execute the job with robust error handling and logging."""
+        if self.running:
+            print(f"[CRON] Skipping Job (already running): {self.name}")
+            return
+
+        self.running = True
         print(f"[CRON] Starting Job: {self.name}")
         try:
             # In MicroPython, the most robust way to handle both sync and async
@@ -34,6 +40,8 @@ class CronJob:
             sys.print_exception(e)
             print(f"[CRON] !!! JOB FAILED: {self.name} | Error: {e}")
             # In a real enterprise app, we might write this to a log file or send an alert
+        finally:
+            self.running = False
 
 class CronManager:
     """Manages multiple cron jobs in an async loop."""

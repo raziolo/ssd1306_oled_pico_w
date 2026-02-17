@@ -18,6 +18,8 @@ class UIManager:
 
     def update(self):
         if self.active_view:
+            # Components can set this to keep refresh active for animation/scrolling.
+            self.context.animating = False
             self.display.fill(0)
             self.active_view.render(self.display, self.context)
             self.display.show()
